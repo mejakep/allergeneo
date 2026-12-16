@@ -10,11 +10,11 @@ def entries(db, entity_type):
 
 
 def test_create_update_archive_are_logged(db, allergen):
-    stock = StockItem(name="Bun", supplier="Bakery")
+    stock = StockItem(name="Bun", product_code="A1")
     db.session.add(stock)
     db.session.commit()
 
-    stock.supplier = "New Bakery"
+    stock.product_code = "B2"
     stock.may_contain = [allergen("sesame")]
     db.session.commit()
 
@@ -25,7 +25,7 @@ def test_create_update_archive_are_logged(db, allergen):
     assert [e.action for e in log] == ["create", "update", "archive"]
     assert json.loads(log[0].after)["name"] == "Bun"
     upd_before, upd_after = json.loads(log[1].before), json.loads(log[1].after)
-    assert upd_before["supplier"] == "Bakery" and upd_after["supplier"] == "New Bakery"
+    assert upd_before["product_code"] == "A1" and upd_after["product_code"] == "B2"
     assert upd_before["may_contain"] == [] and upd_after["may_contain"] == [allergen("sesame").id]
 
 

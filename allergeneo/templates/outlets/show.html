@@ -45,14 +45,32 @@
 
 <section id="menu">
   <h2>Menu</h2>
-  <form method="post" action="{{ url_for('outlets.update_menu', outlet_id=outlet.id) }}">
+  <form method="post" action="{{ url_for('outlets.add_menu_item', outlet_id=outlet.id) }}" class="inline-form add-item">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="search" class="menu-filter" placeholder="Filter menu items" oninput="for (const l of this.form.querySelectorAll('label.check')) l.hidden = !l.textContent.toLowerCase().includes(this.value.toLowerCase())">
-    <div class="checks cols">
-      {% for m in all_items %}<label class="check"><input type="checkbox" name="menu_item" value="{{ m.id }}" {{ 'checked' if m.id in on_menu }}> {{ m.name }}{% if m.category %} <span class="muted">· {{ m.category }}</span>{% endif %}</label>{% endfor %}
+    <div class="combo" data-source="addable-options">
+      <input type="hidden" name="menu_item" value="">
+      <input type="text" class="combo-input" placeholder="Search menu items to add" autocomplete="off">
     </div>
-    <button class="primary">Save menu</button>
+    <button class="primary" id="add-item-button" disabled>Add to menu</button>
   </form>
+  {% if menu %}
+  <table class="list menu-list">
+    <tbody>
+    {% for category, items in menu %}
+      <tr class="cat"><td colspan="3">{{ category }}</td></tr>
+      {% for m in items %}
+      <tr><td>{{ m.name }}</td>
+        <td>{{ allergen_badges(profiles[m.id].contains_list, 'contains') }}{{ allergen_badges(profiles[m.id].may_contain_list, 'may') }}</td>
+        <td class="actions"><a href="{{ url_for('menu.edit', item_id=m.id) }}">Edit</a>
+          <form method="post" action="{{ url_for('outlets.remove_menu_item', outlet_id=outlet.id, item_id=m.id) }}" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secondary danger small">Remove</button>
+          </form></td></tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="muted">No menu items yet. Search above to add some.</p>{% endif %}
+  <p class="hint">Editing a menu item changes it at every outlet that serves it.</p>
   {% if other_outlets %}
   <form method="post" action="{{ url_for('outlets.copy_from', outlet_id=outlet.id) }}" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -109,4 +127,13 @@
     <div><button class="primary">Save details</button></div>
   </form>
 </section>
+<script type="application/json" id="addable-options">{{ addable | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelector(".add-item").addEventListener("combo:change", (e) => {
+  document.getElementById("add-item-button").disabled = !e.detail.id;
+});
+</script>
 {% endblock %}

@@ -1,11 +1,11 @@
 {% extends "documents/_base.html" %}
 {% block style %}
   .item { margin: 0 0 7px; page-break-inside: avoid; }
-  .item .name { font-weight: bold; font-size: 10pt; }
+  .item .name { font-weight: normal; font-size: 10.5pt; color: {{ settings.brand_colour }}; text-transform: uppercase; letter-spacing: 0.3pt; }
   .item .ing { margin: 1px 0; }
   .item .ing strong { font-weight: bold; }
   .item .al { margin: 0; }
-  .item .al span { font-weight: bold; }
+  .item .al span { font-style: italic; color: #444; }
 {% endblock %}
 {% block body %}
 {% if not items %}<p>This outlet has no menu items.</p>{% endif %}

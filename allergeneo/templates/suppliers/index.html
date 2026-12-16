@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Suppliers{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Suppliers</h1>
+  <a class="button primary" href="{{ url_for('suppliers.new') }}">New supplier</a>
+</div>
+<form class="filters" method="get"><input type="search" name="q" value="{{ q }}" placeholder="Search suppliers"> <button class="secondary">Search</button></form>
+<table class="list">
+  <thead><tr><th>Name</th><th>Phone</th><th>Email</th><th>Website</th><th>Stock items</th></tr></thead>
+  <tbody>
+  {% for s in suppliers %}
+    <tr><td><a href="{{ url_for('suppliers.edit', supplier_id=s.id) }}">{{ s.name }}</a></td>
+      <td>{{ s.phone or '' }}</td><td>{% if s.email %}<a href="mailto:{{ s.email }}">{{ s.email }}</a>{% endif %}</td>
+      <td>{% if s.website %}<a href="{{ s.website if '://' in s.website else 'https://' ~ s.website }}" target="_blank" rel="noopener">{{ s.website }}</a>{% endif %}</td>
+      <td>{{ counts.get(s.id, 0) }}</td></tr>
+  {% else %}<tr><td colspan="5" class="muted">No suppliers yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

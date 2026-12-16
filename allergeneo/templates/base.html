@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Allergeneo{% endblock %} · Allergeneo</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script src="{{ url_for('static', filename='combo.js') }}" defer></script>
 </head>
 <body>
   {% if current_user.is_authenticated %}
@@ -13,6 +15,7 @@
     <nav>
       <a href="{{ url_for('stock.index') }}">Stock items</a>
       <a href="{{ url_for('menu.index') }}">Menu items</a>
+      <a href="{{ url_for('suppliers.index') }}">Suppliers</a>
       <a href="{{ url_for('outlets.index') }}">Outlets</a>
       <a href="{{ url_for('admin.print_all') }}">Print</a>
       <a href="{{ url_for('main.audit') }}">Audit log</a>
@@ -36,5 +39,6 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="footer">Allergeneo {{ app_version }}</footer>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

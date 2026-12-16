@@ -25,17 +25,21 @@
 
   <fieldset>
     <legend>Stock items, in the order they should be listed</legend>
-    {% macro stock_select(selected_id) -%}
-      <select name="component">
-        <option value="">Choose a stock item</option>
-        {% for s in stock %}<option value="{{ s.id }}" {{ 'selected' if s.id == selected_id }}>{{ s.name }}{% if s.supplier %} ({{ s.supplier }}){% endif %}</option>{% endfor %}
-      </select>
+    {% macro stock_row(selected_id, label, spare) -%}
+      <li class="{{ 'spare' if spare }}">
+        <div class="combo" data-source="stock-options">
+          <input type="hidden" name="component" value="{{ selected_id or '' }}">
+          <input type="text" class="combo-input" value="{{ label or '' }}" placeholder="Select ingredient" autocomplete="off">
+        </div>
+        <button type="button" class="x remove-row" title="Remove">&times;</button>
+      </li>
     {%- endmacro %}
-    <ol class="components">
-      {% for c in item.components %}<li>{{ stock_select(c.stock_item_id) }}{% if c.stock_item.archived %} <span class="warning">archived</span>{% endif %}</li>{% endfor %}
-      {% for _ in range(blank_rows) %}<li>{{ stock_select(None) }}</li>{% endfor %}
+    <ol class="components" id="components">
+      {% for c in item.components %}{{ stock_row(c.stock_item_id, c.stock_item.name ~ (' (archived)' if c.stock_item.archived else ''), false) }}{% endfor %}
+      {{ stock_row(None, None, true) }}
     </ol>
-    <p class="hint">Leave a row blank to remove it. Save to get more blank rows.</p>
+    <template id="row-template">{{ stock_row(None, None, true) }}</template>
+    <p class="hint">The greyed-out last row isn't included until you choose a stock item in it.</p>
   </fieldset>
   <div><button class="primary">Save</button> <a href="{{ url_for('menu.index') }}">Back to menu items</a></div>
 </form>
@@ -63,4 +67,27 @@
 </aside>
 {% endif %}
 </div>
+<script type="application/json" id="stock-options">{{ stock_options | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const list = document.getElementById("components");
+  const template = document.getElementById("row-template");
+  list.addEventListener("combo:change", (e) => {
+    const li = e.target.closest("li");
+    if (li.classList.contains("spare") && e.detail.id) {
+      li.classList.remove("spare");
+      list.appendChild(template.content.cloneNode(true));
+      Combo.setupAll(list);
+    }
+  });
+  list.addEventListener("click", (e) => {
+    if (!e.target.classList.contains("remove-row")) return;
+    const li = e.target.closest("li");
+    if (!li.classList.contains("spare")) li.remove();
+  });
+})();
+</script>
 {% endblock %}

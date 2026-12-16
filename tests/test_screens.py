@@ -35,7 +35,8 @@ def test_stock_tag_grid_edit(logged_in, db, allergen):
     create_stock(logged_in, "Cocoa thing", "Cocoa butter, Sugar")
     s = stock_by_name(db, "Cocoa thing")
     assert [a.code for a in s.ingredients[0].allergens] == ["milk"]  # false positive from "butter"
-    logged_in.post(f"/stock/{s.id}", data={"name": s.name, "ingredients_text": "Cocoa butter, Sugar"})
+    logged_in.post(f"/stock/{s.id}", data={"name": s.name, "ingredients_text": "Cocoa butter, Sugar",
+                                           "ing_count": "2", "ing-text-0": "Cocoa butter", "ing-text-1": "Sugar"})
     db.session.expire_all()
     assert stock_by_name(db, "Cocoa thing").ingredients[0].allergens == []
     r = logged_in.get(f"/stock/{s.id}")
@@ -45,7 +46,7 @@ def test_stock_tag_grid_edit(logged_in, db, allergen):
 def test_used_stock_needs_confirmation_and_cannot_be_archived(logged_in, db):
     create_stock(logged_in, "Bun", "Wheat flour")
     bun = stock_by_name(db, "Bun")
-    logged_in.post("/menu/new", data={"name": "Burger", "component": [str(bun.id)]})
+    logged_in.post("/menu/new", data={"name": "Burger", "component": [str(bun.id), ""]})
     item = db.session.scalar(db.select(MenuItem).where(MenuItem.name == "Burger"))
     assert item.stock_items == [bun]
 
@@ -81,7 +82,8 @@ def test_outlet_menu_equipment_and_matrix(logged_in, db):
 
     logged_in.post("/outlets/new", data={"name": "Pier Kiosk"})
     outlet = db.session.scalar(db.select(Outlet).where(Outlet.name == "Pier Kiosk"))
-    logged_in.post(f"/outlets/{outlet.id}/menu", data={"menu_item": [str(burger.id), str(basket.id)]})
+    logged_in.post(f"/outlets/{outlet.id}/menu/add", data={"menu_item": str(burger.id)})
+    logged_in.post(f"/outlets/{outlet.id}/menu/add", data={"menu_item": str(basket.id)})
     logged_in.post(f"/outlets/{outlet.id}/equipment", data={
         "name": "Fryer 1", "kind": "fryer", "medium": str(oil.id), "stock": [str(patty.id), str(scampi.id)]})
     eq = db.session.scalar(db.select(Equipment).where(Equipment.name == "Fryer 1"))
@@ -105,3 +107,73 @@ def test_audit_page_filters(logged_in, db):
     s = stock_by_name(db, "Salt")
     r = logged_in.get(f"/audit?entity=StockItem&id={s.id}")
     assert b"create" in r.data and b"Salt" in r.data
+
+
+def test_supplier_quick_add_and_select(logged_in, db):
+    r = logged_in.post("/suppliers/quick", json={"name": "Harbour Bakery", "phone": "01234"})
+    sid = r.json["id"]
+    assert r.json["label"] == "Harbour Bakery"
+    # Same name again returns the existing supplier rather than failing.
+    assert logged_in.post("/suppliers/quick", json={"name": "harbour bakery"}).json["id"] == sid
+    assert logged_in.post("/suppliers/quick", json={"name": " "}).status_code == 400
+    create_stock(logged_in, "Bun", "Wheat flour", supplier_id=str(sid))
+    s = stock_by_name(db, "Bun")
+    assert s.supplier.name == "Harbour Bakery" and s.supplier.phone == "01234"
+    assert b"Harbour Bakery" in logged_in.get("/stock/?q=harbour").data
+    assert logged_in.get(f"/suppliers/{sid}").status_code == 200
+    assert logged_in.get("/suppliers/").status_code == 200
+
+
+def test_last_checked_defaults_to_today(logged_in, db):
+    from datetime import date
+    page = logged_in.get("/stock/new").get_data(as_text=True)
+    assert f'value="{date.today().isoformat()}"' in page
+
+
+def test_edit_ingredient_wording_in_grid(logged_in, db, allergen):
+    create_stock(logged_in, "Bun", "WHEAT FLOUR (WHEAT, CALCIUM), water")
+    s = stock_by_name(db, "Bun")
+    gluten = str(allergen("gluten").id)
+    logged_in.post(f"/stock/{s.id}", data={
+        "name": "Bun", "ing_count": "2",
+        "ing-text-0": "Wheat flour (wheat, calcium)", "tag-0": [gluten],
+        "ing-text-1": "Water",
+        "ingredients_text": "Wheat flour (wheat, calcium), Water",
+    })
+    db.session.expire_all()
+    s = stock_by_name(db, "Bun")
+    assert [i.text for i in s.ingredients] == ["Wheat flour (wheat, calcium)", "Water"]
+    assert [a.code for a in s.ingredients[0].allergens] == ["gluten"]
+
+
+def test_textbox_edit_wins_over_grid(logged_in, db, allergen):
+    create_stock(logged_in, "Bun", "Wheat flour, Water")
+    s = stock_by_name(db, "Bun")
+    logged_in.post(f"/stock/{s.id}", data={
+        "name": "Bun", "ing_count": "2", "ing-text-0": "Wheat flour", "tag-0": [str(allergen("gluten").id)],
+        "ing-text-1": "Water", "ingredients_text": "Wheat flour, Water, Milk powder",
+    })
+    db.session.expire_all()
+    s = stock_by_name(db, "Bun")
+    assert [i.text for i in s.ingredients] == ["Wheat flour", "Water", "Milk powder"]
+    assert [a.code for a in s.ingredients[2].allergens] == ["milk"]
+    assert [a.code for a in s.ingredients[0].allergens] == ["gluten"]
+
+
+def test_outlet_add_and_remove_menu_item(logged_in, db):
+    create_stock(logged_in, "Chips", "Potato")
+    chips = stock_by_name(db, "Chips")
+    logged_in.post("/menu/new", data={"name": "Chips", "component": [str(chips.id)]})
+    item = db.session.scalar(db.select(MenuItem).where(MenuItem.name == "Chips"))
+    logged_in.post("/outlets/new", data={"name": "Kiosk"})
+    o = db.session.scalar(db.select(Outlet).where(Outlet.name == "Kiosk"))
+    page = logged_in.get(f"/outlets/{o.id}").get_data(as_text=True)
+    assert '"label": "Chips"' in page  # offered in the add search
+    logged_in.post(f"/outlets/{o.id}/menu/add", data={"menu_item": str(item.id)})
+    db.session.expire_all()
+    assert [m.name for m in db.session.get(Outlet, o.id).menu_items] == ["Chips"]
+    page = logged_in.get(f"/outlets/{o.id}").get_data(as_text=True)
+    assert '"label": "Chips"' not in page  # no longer offered
+    logged_in.post(f"/outlets/{o.id}/menu/{item.id}/remove")
+    db.session.expire_all()
+    assert db.session.get(Outlet, o.id).menu_items == []
