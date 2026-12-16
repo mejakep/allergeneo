@@ -24,26 +24,33 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="grid2">
     <label>Name <input name="name" value="{{ stock.name or '' }}" required></label>
-    <label>Supplier <input name="supplier" value="{{ stock.supplier or '' }}"></label>
+    <label>Supplier
+      <div class="combo" id="supplier-combo" data-source="supplier-options" data-add-label="Add new supplier">
+        <input type="hidden" name="supplier_id" value="{{ (form.get('supplier_id') if form else stock.supplier_id) or '' }}">
+        <input type="text" class="combo-input" value="{{ stock.supplier.name if stock.supplier else '' }}" placeholder="Search suppliers" autocomplete="off">
+      </div>
+    </label>
     <label>Supplier product code <input name="product_code" value="{{ stock.product_code or '' }}"></label>
-    <label>Last checked against supplier spec <input type="date" name="last_checked" value="{{ stock.last_checked.isoformat() if stock.last_checked else '' }}"></label>
+    <label>Last checked against supplier spec <input type="date" name="last_checked" value="{{ today.isoformat() }}">
+      {% if stock.last_checked and stock.last_checked != today %}<span class="hint">Previously {{ stock.last_checked.strftime('%d %b %Y') }}. Saving records today unless you change it.</span>{% endif %}</label>
   </div>
 
   <label>Ingredients
-    <textarea name="ingredients_text" rows="5" placeholder="Paste the supplier's full ingredient list">{{ ingredients_text }}</textarea>
-    <span class="hint">Paste as printed. The list is split on commas outside brackets, and allergen ingredients are tagged automatically from the keyword dictionary. If you change this text, check the tags again after saving.</span>
+    <textarea name="ingredients_text" id="ingredients-text" rows="5" placeholder="Paste the supplier's full ingredient list">{{ ingredients_text }}</textarea>
+    <span class="hint">Paste as printed. The list is split on commas outside brackets, and allergen ingredients are tagged automatically from the keyword dictionary. You can tidy each ingredient's wording in the table below after saving.</span>
   </label>
 
   {% if stock.ingredients %}
   <fieldset>
     <legend>Allergen tags per ingredient</legend>
-    <p class="hint">Tagged ingredients print in bold and make up this item's "contains".</p>
+    <p class="hint">Edit an ingredient's wording here and the text box above updates to match. Tagged ingredients print in bold and make up this item's "contains".</p>
+    <input type="hidden" name="ing_count" value="{{ stock.ingredients | length }}">
     <div class="scroll">
     <table class="tag-grid">
       <thead><tr><th>Ingredient</th>{% for a in allergens %}<th class="rot"><span>{{ a.short_name }}</span></th>{% endfor %}</tr></thead>
       <tbody>
       {% for ing in stock.ingredients %}{% set pos = loop.index0 %}{% set tagged = ing.allergens | map(attribute='id') | list %}
-        <tr><td>{{ ing.text }}</td>
+        <tr><td><input class="ing-text" name="ing-text-{{ pos }}" value="{{ ing.text }}" aria-label="Ingredient {{ loop.index }}"></td>
         {% for a in allergens %}<td><input type="checkbox" name="tag-{{ pos }}" value="{{ a.id }}" title="{{ a.name }}" {{ 'checked' if a.id in tagged }}></td>{% endfor %}</tr>
       {% endfor %}
       </tbody>
@@ -89,4 +96,55 @@
 </aside>
 {% endif %}
 </div>
+
+<dialog id="supplier-dialog">
+  <form method="dialog" class="form" id="supplier-form">
+    <h2>New supplier</h2>
+    {% set supplier = None %}{% include "suppliers/_fields.html" %}
+    <p class="error" id="supplier-error" hidden></p>
+    <div><button class="primary" value="save">Add supplier</button> <button class="secondary" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+<script type="application/json" id="supplier-options">{{ supplier_options | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  // Keep the ingredients text box in step with the editable grid.
+  const textarea = document.getElementById("ingredients-text");
+  const cells = document.querySelectorAll("input.ing-text");
+  cells.forEach((c) => c.addEventListener("input", () => {
+    textarea.value = Array.from(cells).map((x) => x.value.trim()).filter(Boolean).join(", ");
+  }));
+
+  // Add-supplier pop-up.
+  const combo = document.getElementById("supplier-combo");
+  const dialog = document.getElementById("supplier-dialog");
+  const form = document.getElementById("supplier-form");
+  const error = document.getElementById("supplier-error");
+  combo.addEventListener("combo:add", (e) => {
+    form.reset();
+    error.hidden = true;
+    form.elements.name.value = e.detail.text || "";
+    dialog.showModal();
+    form.elements.name.focus();
+  });
+  form.addEventListener("submit", async (e) => {
+    if (e.submitter && e.submitter.value === "cancel") return;
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form).entries());
+    const r = await fetch("{{ url_for('suppliers.quick_add') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content },
+      body: JSON.stringify(data),
+    });
+    const out = await r.json();
+    if (!r.ok) { error.textContent = out.error || "Could not add supplier."; error.hidden = false; return; }
+    if (!out.existing) Combo.addOption("supplier-options", { id: out.id, label: out.label });
+    combo.comboSet(out.id, out.label);
+    dialog.close();
+  });
+})();
+</script>
 {% endblock %}

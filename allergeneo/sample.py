@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .extensions import db
 from .ingredients import match_allergens, split_ingredients
-from .models import Allergen, Equipment, Ingredient, MenuItem, MenuItemComponent, Outlet, StockItem
+from .models import Allergen, Equipment, Ingredient, MenuItem, MenuItemComponent, Outlet, StockItem, Supplier
 
 # name, supplier, ingredients, may contain (allergen codes)
 STOCK = [
@@ -58,8 +58,11 @@ def seed_sample_data() -> str:
 
     keywords = keyword_pairs()
     stock = {}
+    suppliers: dict[str, Supplier] = {}
     for name, supplier, text, may in STOCK:
-        s = StockItem(name=name, supplier=supplier, may_contain=[allergens[c] for c in may])
+        if supplier not in suppliers:
+            suppliers[supplier] = Supplier(name=supplier)
+        s = StockItem(name=name, supplier=suppliers[supplier], may_contain=[allergens[c] for c in may])
         for pos, part in enumerate(split_ingredients(text)):
             s.ingredients.append(Ingredient(text=part, position=pos,
                                             allergens=[by_id[i] for i in sorted(match_allergens(part, keywords))]))

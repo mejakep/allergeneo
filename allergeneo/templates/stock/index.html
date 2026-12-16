@@ -25,7 +25,7 @@
   {% for s in items %}
     <tr class="{{ 'archived' if s.archived }}">
       <td><a href="{{ url_for('stock.edit', stock_id=s.id) }}">{{ s.name }}</a></td>
-      <td>{{ s.supplier or '' }}</td>
+      <td>{{ s.supplier.name if s.supplier else '' }}</td>
       <td>{{ allergen_badges(contains(s), 'contains') }}</td>
       <td>{{ allergen_badges(s.may_contain, 'may') }}</td>
       <td>{{ s.last_checked.strftime('%d %b %Y') if s.last_checked else 'Never' }}</td>

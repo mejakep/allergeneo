@@ -2,13 +2,15 @@ FROM python:3.13-slim
 
 # WeasyPrint needs Pango; fonts for PDFs.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core fonts-liberation tzdata \
+        libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fontconfig fonts-dejavu-core fonts-liberation tzdata \
     && rm -rf /var/lib/apt/lists/*
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     FLASK_APP=wsgi.py \
-    DATA_PATH=/data
+    DATA_PATH=/data \
+    HOME=/tmp \
+    XDG_CACHE_HOME=/tmp/.cache
 
 WORKDIR /app
 COPY requirements.txt .
@@ -17,6 +19,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY allergeneo ./allergeneo
 COPY migrations ./migrations
 COPY wsgi.py docker/entrypoint.sh ./
+# Build the font cache now so the first PDF render doesn't have to.
+RUN fc-cache -f
 RUN chmod +x entrypoint.sh \
     && useradd --system --uid 1000 --home /app allergeneo \
     && mkdir -p /data && chown allergeneo /data

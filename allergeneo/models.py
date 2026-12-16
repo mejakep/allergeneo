@@ -94,13 +94,28 @@ class AllergenKeyword(Audited, db.Model):
     allergen: Mapped[Allergen] = relationship()
 
 
+class Supplier(Audited, db.Model):
+    __tablename__ = "suppliers"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(255), unique=True)
+    address: Mapped[str | None] = mapped_column(Text)
+    email: Mapped[str | None] = mapped_column(String(255))
+    phone: Mapped[str | None] = mapped_column(String(64))
+    website: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    def __repr__(self) -> str:
+        return f"<Supplier {self.name!r}>"
+
+
 class StockItem(Audited, db.Model):
     __tablename__ = "stock_items"
     __audit_relations__ = ("may_contain",)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(255))
-    supplier: Mapped[str | None] = mapped_column(String(255))
+    supplier_id: Mapped[int | None] = mapped_column(ForeignKey("suppliers.id"))
     product_code: Mapped[str | None] = mapped_column(String(128))
     last_checked: Mapped[date | None]
     notes: Mapped[str | None] = mapped_column(Text)
@@ -108,6 +123,7 @@ class StockItem(Audited, db.Model):
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(default=utcnow, onupdate=utcnow)
 
+    supplier: Mapped[Supplier | None] = relationship()
     ingredients: Mapped[list["Ingredient"]] = relationship(
         back_populates="stock_item",
         order_by="Ingredient.position",

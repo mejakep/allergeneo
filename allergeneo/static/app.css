@@ -86,3 +86,29 @@ form.equipment label.check { display: flex; font-weight: 400; }
 form.kw { display: inline-block; margin: 2px 4px 2px 0; }
 button.x { background: none; border: 0; cursor: pointer; color: var(--muted); padding: 0 0 0 2px; font-size: 14px; }
 .page-head a.button { margin-left: 6px; padding: 7px 12px; }
+/* Search-select */
+.combo { position: relative; }
+.combo .combo-input { width: 100%; }
+.combo-list { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; margin: 2px 0 0; padding: 4px 0; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 12px rgba(0,0,0,.08); max-height: 280px; overflow-y: auto; font-weight: 400; }
+.combo-list li { padding: 6px 10px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+.combo-list li.active, .combo-list li:hover { background: #e8f0fa; }
+.combo-hint { color: var(--muted); font-size: 13px; }
+.combo-add { color: var(--brand); font-weight: 600; border-top: 1px solid var(--line); }
+.combo-empty { color: var(--muted); cursor: default; }
+ol.components { padding-left: 22px; display: grid; gap: 6px; max-width: 560px; }
+ol.components li { display: flex; gap: 6px; align-items: center; }
+ol.components li .combo { flex: 1; }
+ol.components li.spare .combo-input { background: #f3f4f6; border-style: dashed; color: var(--muted); }
+ol.components li.spare .remove-row { visibility: hidden; }
+dialog { border: 1px solid var(--line); border-radius: 10px; padding: 20px 24px; width: min(520px, 92vw); }
+dialog::backdrop { background: rgba(20, 30, 40, .35); }
+dialog h2 { margin-top: 0; }
+button.small { padding: 3px 8px; font-size: 13px; }
+.menu-list td.actions { text-align: right; white-space: nowrap; }
+.menu-list td.actions a { margin-right: 8px; }
+.menu-list tr.cat td { background: #eef1f4; font-weight: 600; }
+.add-item .combo { min-width: 340px; }
+table.tag-grid input.ing-text { width: 100%; min-width: 220px; padding: 4px 6px; }
+dialog { padding: 0; }
+dialog form.form { padding: 20px 24px; }
+dialog input, dialog textarea { width: 100%; }

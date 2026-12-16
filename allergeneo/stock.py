@@ -9,7 +9,7 @@ from flask_login import login_required
 from .extensions import db
 from .helpers import all_allergens, form_date, form_ids, form_str, get_or_404, keyword_pairs
 from .ingredients import match_allergens, split_ingredients
-from .models import Allergen, Equipment, Ingredient, MenuItem, MenuItemComponent, Outlet, StockItem
+from .models import Allergen, Equipment, Ingredient, MenuItem, MenuItemComponent, Outlet, StockItem, Supplier
 from .rollup import stock_contains
 
 bp = Blueprint("stock", __name__, url_prefix="/stock")
@@ -69,7 +69,8 @@ def index():
         stmt = stmt.where(StockItem.archived.is_(False))
     if q:
         like = f"%{q}%"
-        stmt = stmt.where(StockItem.name.ilike(like) | StockItem.supplier.ilike(like) | StockItem.product_code.ilike(like))
+        stmt = stmt.outerjoin(Supplier).where(
+            StockItem.name.ilike(like) | Supplier.name.ilike(like) | StockItem.product_code.ilike(like))
     if stale:
         cutoff = date.today() - timedelta(days=30 * stale)
         stmt = stmt.where((StockItem.last_checked.is_(None)) | (StockItem.last_checked < cutoff))
@@ -84,27 +85,44 @@ def index():
 def _apply_form(stock: StockItem) -> None:
     allergens = {a.id: a for a in all_allergens()}
     stock.name = form_str("name") or stock.name or "Untitled"
-    stock.supplier = form_str("supplier")
+    supplier_id = request.form.get("supplier_id", type=int)
+    stock.supplier = db.session.get(Supplier, supplier_id) if supplier_id else None
     stock.product_code = form_str("product_code")
     stock.last_checked = form_date("last_checked")
     stock.notes = form_str("notes")
     stock.may_contain = [allergens[i] for i in form_ids("may_contain") if i in allergens]
 
-    new_texts = split_ingredients(request.form.get("ingredients_text", ""))
-    old_texts = [i.text for i in stock.ingredients]
-    if new_texts != old_texts:
-        # Keep tags for ingredients whose text is unchanged; auto-tag the rest.
-        old_tags = {i.text: list(i.allergens) for i in stock.ingredients}
+    textarea = request.form.get("ingredients_text", "").strip()
+    # The tag grid: one row per ingredient, with editable text and tag ticks.
+    count = request.form.get("ing_count", type=int) or 0
+    grid = []
+    for pos in range(count):
+        text = (request.form.get(f"ing-text-{pos}") or "").strip()
+        if text:
+            grid.append((text, [allergens[i] for i in form_ids(f"tag-{pos}") if i in allergens]))
+
+    if grid and textarea == ", ".join(t for t, _ in grid):
+        # The grid is in step with the text box: take texts and tags from it.
+        rows = grid
+    else:
+        # The text box was edited: re-split it, keeping tags for ingredients
+        # whose text is unchanged and auto-tagging the rest.
+        known = {i.text: list(i.allergens) for i in stock.ingredients}
+        known.update({t: tags for t, tags in grid})
         keywords = keyword_pairs()
-        stock.ingredients = []
-        for pos, text in enumerate(new_texts):
-            tags = old_tags.get(text)
+        rows = []
+        for text in split_ingredients(textarea):
+            tags = known.get(text)
             if tags is None:
                 tags = [allergens[a] for a in sorted(match_allergens(text, keywords))]
-            stock.ingredients.append(Ingredient(text=text, position=pos, allergens=tags))
+            rows.append((text, tags))
+
+    existing = list(stock.ingredients)
+    if [i.text for i in existing] == [t for t, _ in rows]:
+        for ing, (_, tags) in zip(existing, rows):
+            ing.allergens = tags
     else:
-        for pos, ing in enumerate(stock.ingredients):
-            ing.allergens = [allergens[i] for i in form_ids(f"tag-{pos}") if i in allergens]
+        stock.ingredients = [Ingredient(text=t, position=pos, allergens=tags) for pos, (t, tags) in enumerate(rows)]
 
 
 def _form_page(stock: StockItem, is_new: bool, impact=None):
@@ -114,8 +132,14 @@ def _form_page(stock: StockItem, is_new: bool, impact=None):
         used=used, impact=impact, contains=stock_contains(stock) if not is_new else [],
         warnings=untagged_warnings(stock, keyword_pairs()) if not is_new else [],
         ingredients_text=", ".join(i.text for i in stock.ingredients),
-        form=request.form if impact else None,
+        form=request.form if impact else None, today=date.today(),
+        supplier_options=supplier_options(),
     )
+
+
+def supplier_options() -> list[dict]:
+    return [{"id": s.id, "label": s.name}
+            for s in db.session.scalars(db.select(Supplier).order_by(Supplier.name))]
 
 
 @bp.route("/new", methods=["GET", "POST"])

@@ -59,16 +59,18 @@ def show(outlet_id: int):
     menu = grouped_menu(outlet)
     profiles = {m.id: menu_item_profile(m, outlet) for _, items in menu for m in items}
     lines = {m.id: ingredient_lines(m, outlet) for _, items in menu for m in items}
-    all_items = list(db.session.scalars(
-        db.select(MenuItem).where(MenuItem.archived.is_(False)).order_by(MenuItem.category, MenuItem.name)))
     on_menu = {m.id for m in outlet.menu_items}
+    addable = [{"id": m.id, "label": m.name, "hint": m.category or ""}
+               for m in db.session.scalars(
+                   db.select(MenuItem).where(MenuItem.archived.is_(False)).order_by(MenuItem.name))
+               if m.id not in on_menu]
     # Stock used by this outlet's menu, offered first when assigning equipment.
     menu_stock = sorted({s.id: s for m in outlet.menu_items if not m.archived for s in m.stock_items}.values(),
                         key=lambda s: s.name.lower())
     all_stock = list(db.session.scalars(db.select(StockItem).where(StockItem.archived.is_(False)).order_by(StockItem.name)))
     return render_template(
         "outlets/show.html", outlet=outlet, menu=menu, profiles=profiles, lines=lines,
-        all_items=all_items, on_menu=on_menu, menu_stock=menu_stock, all_stock=all_stock,
+        addable=addable, menu_stock=menu_stock, all_stock=all_stock,
         allergens=all_allergens(), phrases=phrases_by_allergen(), kinds=EQUIPMENT_KINDS,
         other_outlets=[o for o in active_outlets() if o.id != outlet.id],
     )
@@ -86,14 +88,31 @@ def update_details(outlet_id: int):
     return redirect(url_for("outlets.show", outlet_id=outlet.id))
 
 
-@bp.route("/<int:outlet_id>/menu", methods=["POST"])
-def update_menu(outlet_id: int):
+@bp.route("/<int:outlet_id>/menu/add", methods=["POST"])
+def add_menu_item(outlet_id: int):
     outlet = get_or_404(Outlet, outlet_id)
-    ids = set(form_ids("menu_item"))
-    outlet.menu_items = list(db.session.scalars(db.select(MenuItem).where(MenuItem.id.in_(ids)))) if ids else []
-    db.session.commit()
-    flash(f"Menu saved: {len(outlet.menu_items)} items.", "success")
-    return redirect(url_for("outlets.show", outlet_id=outlet.id))
+    item_id = request.form.get("menu_item", type=int)
+    item = db.session.get(MenuItem, item_id) if item_id else None
+    if item is None or item.archived:
+        flash("Choose a menu item to add.", "error")
+    elif item in outlet.menu_items:
+        flash(f"{item.name} is already on the menu.", "info")
+    else:
+        outlet.menu_items.append(item)
+        db.session.commit()
+        flash(f"Added {item.name}.", "success")
+    return redirect(url_for("outlets.show", outlet_id=outlet.id) + "#menu")
+
+
+@bp.route("/<int:outlet_id>/menu/<int:item_id>/remove", methods=["POST"])
+def remove_menu_item(outlet_id: int, item_id: int):
+    outlet = get_or_404(Outlet, outlet_id)
+    item = get_or_404(MenuItem, item_id)
+    if item in outlet.menu_items:
+        outlet.menu_items.remove(item)
+        db.session.commit()
+        flash(f"Removed {item.name} from {outlet.name}.", "success")
+    return redirect(url_for("outlets.show", outlet_id=outlet.id) + "#menu")
 
 
 @bp.route("/<int:outlet_id>/copy", methods=["POST"])

@@ -1,0 +1,7 @@
+<label>Name <input name="name" value="{{ supplier.name if supplier else '' }}" required></label>
+<label>Address <textarea name="address" rows="3">{{ supplier.address or '' if supplier else '' }}</textarea></label>
+<div class="grid2">
+  <label>Email <input type="email" name="email" value="{{ supplier.email or '' if supplier else '' }}"></label>
+  <label>Phone <input name="phone" value="{{ supplier.phone or '' if supplier else '' }}"></label>
+</div>
+<label>Website <input name="website" value="{{ supplier.website or '' if supplier else '' }}"></label>

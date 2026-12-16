@@ -12,9 +12,6 @@ from .rollup import ingredient_lines, menu_item_profile
 bp = Blueprint("menu", __name__, url_prefix="/menu")
 bp.before_request(login_required(lambda: None))
 
-BLANK_ROWS = 3
-
-
 def categories() -> list[str]:
     return [c for c in db.session.scalars(
         db.select(MenuItem.category).where(MenuItem.category.is_not(None)).distinct().order_by(MenuItem.category)
@@ -85,7 +82,9 @@ def _form_page(item: MenuItem, is_new: bool):
                 continue
             outlet_profiles.append((outlet, menu_item_profile(item, outlet)))
     return render_template(
-        "menu/form.html", item=item, is_new=is_new, stock=active_stock(), blank_rows=BLANK_ROWS,
+        "menu/form.html", item=item, is_new=is_new,
+        stock_options=[{"id": s.id, "label": s.name, "hint": s.supplier.name if s.supplier else ""}
+                       for s in active_stock()],
         categories=categories(), profile=menu_item_profile(item) if item.components else None,
         lines=ingredient_lines(item), render_ingredient=render_ingredient,
         phrases=phrases_by_allergen(), outlet_profiles=outlet_profiles, allergens=all_allergens(),
