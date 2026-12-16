@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import archive_buttons %}
+{% block title %}{{ 'New user' if is_new else user.display_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ 'New user' if is_new else user.display_name }}{% if user.archived %} <span class="tag">Archived</span>{% endif %}</h1>
+  {% if not is_new and user.id != current_user.id %}{{ archive_buttons(user, url_for('users.archive', user_id=user.id), url_for('users.restore', user_id=user.id)) }}{% endif %}
+</div>
+<div class="layout">
+<div class="main">
+<form method="post" class="form" action="{{ url_for('users.new') if is_new else url_for('users.edit', user_id=user.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Name <input name="name" value="{{ user.name or '' }}" autocomplete="off"></label>
+  <label>Email <input type="email" name="email" value="{{ user.email }}" required autocomplete="off"></label>
+  {% if is_new %}
+  <div class="grid2">
+    <label>Password <input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
+    <label>Confirm password <input type="password" name="confirm" minlength="10" required autocomplete="new-password"></label>
+  </div>
+  <p class="muted">At least 10 characters. Pass it on to them yourself; Allergeneo doesn't send emails.</p>
+  {% endif %}
+  <div><button class="primary">Save</button> <a href="{{ url_for('users.index') }}">Back to users</a></div>
+</form>
+{% if not is_new %}
+<form method="post" class="form" action="{{ url_for('users.set_password', user_id=user.id) }}">
+  <h2>Set a new password</h2>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid2">
+    <label>New password <input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
+    <label>Confirm <input type="password" name="confirm" minlength="10" required autocomplete="new-password"></label>
+  </div>
+  <div><button class="secondary">Set password</button></div>
+</form>
+{% endif %}
+</div>
+{% if not is_new %}
+<aside class="side">
+  <h2>Details</h2>
+  <p>Added {{ user.created_at.strftime('%d %b %Y') }}</p>
+  {% if user.id == current_user.id %}<p class="muted">This is you. Another user has to archive your account.</p>{% endif %}
+  <p><a href="{{ url_for('main.audit', entity='User', id=user.id) }}">Changes to this user</a></p>
+  <p><a href="{{ url_for('main.audit', user=user.id) }}">Changes made by this user</a></p>
+</aside>
+{% endif %}
+</div>
+{% endblock %}

@@ -82,6 +82,26 @@ def index():
                            allergen_id=allergen_id, allergens=all_allergens(), contains=stock_contains)
 
 
+def _rejoin_known(parts: list[str], known) -> list[str]:
+    """An ingredient reworded in the grid may itself contain a comma
+    ("Spice mix, ground"). Splitting the text box would cut it in two and
+    lose its tags, so glue consecutive parts back together where they
+    spell out an ingredient we already have."""
+    longest = max((t.count(",") + 1 for t in known), default=1)
+    out, i = [], 0
+    while i < len(parts):
+        for k in range(min(longest, len(parts) - i), 1, -1):
+            joined = ", ".join(parts[i:i + k])
+            if joined in known:
+                out.append(joined)
+                i += k
+                break
+        else:
+            out.append(parts[i])
+            i += 1
+    return out
+
+
 def _apply_form(stock: StockItem) -> None:
     allergens = {a.id: a for a in all_allergens()}
     stock.name = form_str("name") or stock.name or "Untitled"
@@ -111,7 +131,7 @@ def _apply_form(stock: StockItem) -> None:
         known.update({t: tags for t, tags in grid})
         keywords = keyword_pairs()
         rows = []
-        for text in split_ingredients(textarea):
+        for text in _rejoin_known(split_ingredients(textarea), known):
             tags = known.get(text)
             if tags is None:
                 tags = [allergens[a] for a in sorted(match_allergens(text, keywords))]
@@ -164,7 +184,13 @@ def edit(stock_id: int):
         used = where_used(stock)
         if used["live_menu_items"] and not request.form.get("confirmed"):
             impact = {"menu_items": len(used["live_menu_items"]), "outlets": len(used["outlets"])}
-            return _form_page(stock, False, impact=impact)
+            # Show the form with the values just entered, then throw them away
+            # until the change is confirmed.
+            with db.session.no_autoflush:
+                _apply_form(stock)
+                page = _form_page(stock, False, impact=impact)
+            db.session.rollback()
+            return page
         _apply_form(stock)
         db.session.commit()
         flash(f"Saved {stock.name}.", "success")

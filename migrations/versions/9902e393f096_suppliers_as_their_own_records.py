@@ -16,7 +16,22 @@ branch_labels = None
 depends_on = None
 
 
+def _clean_up_failed_attempt():
+    """The first release of this migration could fail half-way on a database
+    with stock (foreign keys were on during the table rebuild), leaving an
+    empty or partial suppliers table and Alembic's temp table behind. Stock
+    still has its free-text supplier column then, so start again from it."""
+    conn = op.get_bind()
+    tables = set(sa.inspect(conn).get_table_names())
+    op.execute("DROP TABLE IF EXISTS _alembic_tmp_stock_items")
+    if "suppliers" in tables:
+        stock_cols = {c["name"] for c in sa.inspect(conn).get_columns("stock_items")}
+        if "supplier" in stock_cols and "supplier_id" not in stock_cols:
+            op.drop_table("suppliers")
+
+
 def upgrade():
+    _clean_up_failed_attempt()
     op.create_table('suppliers',
     sa.Column('id', sa.Integer(), nullable=False),
     sa.Column('name', sa.String(length=255), nullable=False),

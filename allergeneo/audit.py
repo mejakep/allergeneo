@@ -24,7 +24,7 @@ def _ids(items) -> list[int]:
 
 
 def _label(obj) -> str | None:
-    for attr in ("name", "phrase", "text", "company_name"):
+    for attr in ("name", "phrase", "text", "company_name", "email"):
         value = getattr(obj, attr, None)
         if isinstance(value, str):
             return value[:255]
@@ -33,7 +33,8 @@ def _label(obj) -> str | None:
 
 def snapshot(obj) -> dict[str, Any]:
     mapper = inspect(obj).mapper
-    data = {c.key: _value(getattr(obj, c.key)) for c in mapper.column_attrs}
+    skip = getattr(obj, "__audit_exclude__", ())
+    data = {c.key: _value(getattr(obj, c.key)) for c in mapper.column_attrs if c.key not in skip}
     for rel in getattr(obj, "__audit_relations__", ()):
         data[rel] = _ids(getattr(obj, rel))
     return data
@@ -43,8 +44,13 @@ def changes(obj) -> tuple[dict[str, Any], dict[str, Any]]:
     mapper = inspect(obj).mapper
     before: dict[str, Any] = {}
     after: dict[str, Any] = {}
+    skip = getattr(obj, "__audit_exclude__", ())
     for col in mapper.column_attrs:
-        if col.key in ("updated_at",):
+        if col.key == "updated_at":
+            continue
+        if col.key in skip:
+            if attributes.get_history(obj, col.key).has_changes():
+                after[col.key.removesuffix("_hash")] = "(changed)"
             continue
         hist = attributes.get_history(obj, col.key)
         if hist.has_changes():

@@ -36,6 +36,7 @@ def audit():
     entity = request.args.get("entity") or None
     entity_id = request.args.get("id", type=int)
     action = request.args.get("action") or None
+    by_user = request.args.get("user", type=int)
     page = max(request.args.get("page", 1, type=int), 1)
     per_page = 50
     stmt = db.select(AuditEntry).order_by(AuditEntry.id.desc())
@@ -45,6 +46,8 @@ def audit():
         stmt = stmt.where(AuditEntry.entity_id == entity_id)
     if action:
         stmt = stmt.where(AuditEntry.action == action)
+    if by_user:
+        stmt = stmt.where(AuditEntry.user_id == by_user)
     date_from = request.args.get("from") or None
     date_to = request.args.get("to") or None
     if date_from:
@@ -65,4 +68,4 @@ def audit():
 
     return render_template("audit.html", entries=entries, diff=diff, page=page, has_more=has_more,
                            entity=entity, entity_id=entity_id, action=action, entity_types=entity_types,
-                           actions=actions, date_from=date_from, date_to=date_to)
+                           actions=actions, date_from=date_from, date_to=date_to, by_user=by_user)
