@@ -10,17 +10,13 @@
 {% if impact %}
 <div class="flash flash-warning">
   <p><strong>This change affects {{ impact.menu_items }} menu item{{ 's' if impact.menu_items != 1 }} across {{ impact.outlets }} outlet{{ 's' if impact.outlets != 1 }}.</strong> Their documents will change the next time they are printed.</p>
-  <form method="post">
-    {% for key, values in form.lists() %}{% if key != 'confirmed' %}{% for v in values %}<input type="hidden" name="{{ key }}" value="{{ v }}">{% endfor %}{% endif %}{% endfor %}
-    <input type="hidden" name="confirmed" value="1">
-    <button class="primary">Confirm and save</button>
-    <a href="{{ url_for('stock.edit', stock_id=stock.id) }}">Cancel</a>
-  </form>
+  <p><button class="primary" form="stock-form">Confirm and save</button>
+    <a href="{{ url_for('stock.edit', stock_id=stock.id) }}">Cancel</a></p>
 </div>
 {% endif %}
 
 <div class="layout">
-<form method="post" class="form main">
+<form method="post" class="form main" id="stock-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if impact %}<input type="hidden" name="confirmed" value="1">{% endif %}
   <div class="grid2">
