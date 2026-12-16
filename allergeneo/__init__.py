@@ -1,0 +1,61 @@
+"""Allergeneo: allergen and ingredient information for catering outlets."""
+from flask import Flask, render_template
+from sqlalchemy import event
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
+
+from .config import Config
+from .extensions import csrf, db, login_manager, migrate
+
+
+@event.listens_for(Engine, "connect")
+def _sqlite_pragmas(dbapi_connection, connection_record):
+    # WAL lets gunicorn workers read while one writes; foreign keys on.
+    if type(dbapi_connection).__module__.startswith("sqlite3"):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA busy_timeout=5000")
+        cursor.close()
+
+
+def create_app(config_object=Config) -> Flask:
+    app = Flask(__name__)
+    app.config.from_object(config_object)
+    if not app.config.get("TESTING"):
+        app.config["DATA_PATH"].mkdir(parents=True, exist_ok=True)
+
+    db.init_app(app)
+    migrate.init_app(app, db, render_as_batch=True)
+    csrf.init_app(app)
+    login_manager.init_app(app)
+    login_manager.login_view = "auth.login"
+    login_manager.login_message_category = "info"
+
+    from . import audit
+    audit.register(Session)
+
+    from .models import User
+
+    @login_manager.user_loader
+    def load_user(user_id: str):
+        return db.session.get(User, int(user_id))
+
+    from .auth import bp as auth_bp
+    from .views import bp as main_bp
+
+    app.register_blueprint(auth_bp)
+    app.register_blueprint(main_bp)
+
+    from .cli import register_cli
+    register_cli(app)
+
+    @app.context_processor
+    def inject_globals():
+        return {"app_version": app.config["APP_VERSION"]}
+
+    @app.errorhandler(404)
+    def not_found(e):
+        return render_template("error.html", code=404, message="Page not found"), 404
+
+    return app
