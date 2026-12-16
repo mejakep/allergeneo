@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_macros.html" import allergen_badges, archive_buttons %}
+{% block title %}{{ 'New stock item' if is_new else stock.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ 'New stock item' if is_new else stock.name }}{% if stock.archived %} <span class="tag">Archived</span>{% endif %}</h1>
+  {% if not is_new %}{{ archive_buttons(stock, url_for('stock.archive', stock_id=stock.id), url_for('stock.restore', stock_id=stock.id)) }}{% endif %}
+</div>
+
+{% if impact %}
+<div class="flash flash-warning">
+  <p><strong>This change affects {{ impact.menu_items }} menu item{{ 's' if impact.menu_items != 1 }} across {{ impact.outlets }} outlet{{ 's' if impact.outlets != 1 }}.</strong> Their documents will change the next time they are printed.</p>
+  <form method="post">
+    {% for key, values in form.lists() %}{% if key != 'confirmed' %}{% for v in values %}<input type="hidden" name="{{ key }}" value="{{ v }}">{% endfor %}{% endif %}{% endfor %}
+    <input type="hidden" name="confirmed" value="1">
+    <button class="primary">Confirm and save</button>
+    <a href="{{ url_for('stock.edit', stock_id=stock.id) }}">Cancel</a>
+  </form>
+</div>
+{% endif %}
+
+<div class="layout">
+<form method="post" class="form main">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid2">
+    <label>Name <input name="name" value="{{ stock.name or '' }}" required></label>
+    <label>Supplier <input name="supplier" value="{{ stock.supplier or '' }}"></label>
+    <label>Supplier product code <input name="product_code" value="{{ stock.product_code or '' }}"></label>
+    <label>Last checked against supplier spec <input type="date" name="last_checked" value="{{ stock.last_checked.isoformat() if stock.last_checked else '' }}"></label>
+  </div>
+
+  <label>Ingredients
+    <textarea name="ingredients_text" rows="5" placeholder="Paste the supplier's full ingredient list">{{ ingredients_text }}</textarea>
+    <span class="hint">Paste as printed. The list is split on commas outside brackets, and allergen ingredients are tagged automatically from the keyword dictionary. If you change this text, check the tags again after saving.</span>
+  </label>
+
+  {% if stock.ingredients %}
+  <fieldset>
+    <legend>Allergen tags per ingredient</legend>
+    <p class="hint">Tagged ingredients print in bold and make up this item's "contains".</p>
+    <div class="scroll">
+    <table class="tag-grid">
+      <thead><tr><th>Ingredient</th>{% for a in allergens %}<th class="rot"><span>{{ a.short_name }}</span></th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for ing in stock.ingredients %}{% set pos = loop.index0 %}{% set tagged = ing.allergens | map(attribute='id') | list %}
+        <tr><td>{{ ing.text }}</td>
+        {% for a in allergens %}<td><input type="checkbox" name="tag-{{ pos }}" value="{{ a.id }}" title="{{ a.name }}" {{ 'checked' if a.id in tagged }}></td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </fieldset>
+  {% endif %}
+
+  {% for w in warnings %}<p class="warning">{{ w }}</p>{% endfor %}
+
+  <fieldset>
+    <legend>May contain</legend>
+    <div class="checks">
+      {% set mc = stock.may_contain | map(attribute='id') | list %}
+      {% for a in allergens %}<label class="check"><input type="checkbox" name="may_contain" value="{{ a.id }}" {{ 'checked' if a.id in mc }}> {{ a.name }}</label>{% endfor %}
+    </div>
+  </fieldset>
+
+  <label>Notes <textarea name="notes" rows="2">{{ stock.notes or '' }}</textarea></label>
+  <div><button class="primary">Save</button> <a href="{{ url_for('stock.index') }}">Back to stock items</a></div>
+</form>
+
+{% if not is_new %}
+<aside class="side">
+  <h2>Allergens</h2>
+  <p><strong>Contains:</strong> {{ allergen_badges(contains, 'contains') or 'None' }}</p>
+  <p><strong>May contain:</strong> {{ allergen_badges(stock.may_contain, 'may') or 'None' }}</p>
+  <h2>Where used</h2>
+  {% if used.menu_items %}
+    <p class="muted">Menu items</p>
+    <ul>{% for m in used.menu_items %}<li><a href="{{ url_for('menu.edit', item_id=m.id) }}">{{ m.name }}</a>{% if m.archived %} (archived){% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if used.equipment %}
+    <p class="muted">Equipment</p>
+    <ul>{% for e in used.equipment %}<li><a href="{{ url_for('outlets.show', outlet_id=e.outlet.id) }}#equipment">{{ e.outlet.name }}: {{ e.name }}</a>{% if e.medium_id == stock.id %} (cooking medium){% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if used.outlets %}
+    <p class="muted">Outlets ({{ used.outlets | length }})</p>
+    <ul>{% for o in used.outlets %}<li><a href="{{ url_for('outlets.show', outlet_id=o.id) }}">{{ o.name }}</a></li>{% endfor %}</ul>
+  {% endif %}
+  {% if not used.menu_items and not used.equipment %}<p class="muted">Not used anywhere yet.</p>{% endif %}
+  <p><a href="{{ url_for('main.audit', entity='StockItem', id=stock.id) }}">History</a></p>
+</aside>
+{% endif %}
+</div>
+{% endblock %}

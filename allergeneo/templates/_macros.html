@@ -1,0 +1,31 @@
+{% macro allergen_badges(allergens, kind) -%}
+  {% for a in allergens %}<span class="badge badge-{{ kind }}" title="{{ a.name }}">{{ a.short_name }}</span>{% endfor %}
+{%- endmacro %}
+
+{% macro archive_buttons(obj, archive_url, restore_url) -%}
+  {% if obj.archived %}
+    <form method="post" action="{{ restore_url }}" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secondary">Restore</button>
+    </form>
+  {% else %}
+    <form method="post" action="{{ archive_url }}" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secondary danger">Archive</button>
+    </form>
+  {% endif %}
+{%- endmacro %}
+
+{% macro show_filter(show) -%}
+  <select name="show">
+    <option value="active" {{ 'selected' if show == 'active' }}>Active</option>
+    <option value="archived" {{ 'selected' if show == 'archived' }}>Archived</option>
+    <option value="all" {{ 'selected' if show == 'all' }}>All</option>
+  </select>
+{%- endmacro %}
+
+{% macro stock_ingredients(stock, phrases) -%}
+  {{ stock.name }}{% if stock.ingredients %} ({% for ing in stock.ingredients %}{{ render_ingredient(ing, phrases) }}{{ ', ' if not loop.last }}{% endfor %}){% endif %}
+{%- endmacro %}
+
+{% macro ingredient_list(lines, phrases) -%}
+  {% for line in lines %}{{ stock_ingredients(line.stock, phrases) }}{% for eq in line.cooked_in %}{% if eq.medium %}, {{ 'fried in' if eq.kind == 'fryer' else 'cooked in' }} {{ stock_ingredients(eq.medium, phrases) }}{% endif %}{% endfor %}{{ '; ' if not loop.last else '.' }}{% endfor %}
+{%- endmacro %}

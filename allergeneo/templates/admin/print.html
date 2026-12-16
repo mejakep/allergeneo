@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Print documents{% endblock %}
+{% block content %}
+<h1>Print documents</h1>
+<p>Download every outlet's menu ingredients document and allergen matrix as one ZIP of PDFs.</p>
+<form method="post" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <button class="primary" name="only" value="changed">Download outlets changed since last print</button>
+  <button class="secondary" name="only" value="all">Download all outlets</button>
+</form>
+<table class="list" style="margin-top:16px">
+  <thead><tr><th>Outlet</th><th>Current ref</th><th>Last printed ref</th><th>Status</th><th>Single documents</th></tr></thead>
+  <tbody>
+  {% for o, current, last in status %}
+    <tr><td><a href="{{ url_for('outlets.show', outlet_id=o.id) }}">{{ o.name }}</a></td>
+      <td><code>{{ current }}</code></td><td><code>{{ last or '' }}</code></td>
+      <td>{% if not last %}<span class="warning">Never printed</span>{% elif last != current %}<span class="warning">Changed, reprint needed</span>{% else %}Up to date{% endif %}</td>
+      <td><a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='ingredients') }}" target="_blank">Ingredients</a> · <a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='matrix') }}" target="_blank">Matrix</a></td></tr>
+  {% else %}<tr><td colspan="5" class="muted">No outlets yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p class="hint">The ref is printed at the foot of each page, so staff can check a printout is current.</p>
+{% endblock %}

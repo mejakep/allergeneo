@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_macros.html" import allergen_badges, show_filter %}
+{% block title %}Menu items{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Menu items</h1>
+  <a class="button primary" href="{{ url_for('menu.new') }}">New menu item</a>
+</div>
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Search name">
+  <select name="category">
+    <option value="">Any category</option>
+    {% for c in categories %}<option {{ 'selected' if category == c }}>{{ c }}</option>{% endfor %}
+  </select>
+  <select name="allergen">
+    <option value="">Any allergen</option>
+    {% for a in allergens %}<option value="{{ a.id }}" {{ 'selected' if allergen_id == a.id }}>{{ a.name }}</option>{% endfor %}
+  </select>
+  {{ show_filter(show) }}
+  <button class="secondary">Filter</button>
+</form>
+<table class="list">
+  <thead><tr><th>Name</th><th>Category</th><th>Contains</th><th>May contain</th><th>Outlets</th></tr></thead>
+  <tbody>
+  {% for m in items %}{% set p = profiles[m.id] %}
+    <tr class="{{ 'archived' if m.archived }}">
+      <td><a href="{{ url_for('menu.edit', item_id=m.id) }}">{{ m.name }}</a></td>
+      <td>{{ m.category or '' }}</td>
+      <td>{{ allergen_badges(p.contains_list, 'contains') }}</td>
+      <td>{{ allergen_badges(p.may_contain_list, 'may') }}</td>
+      <td>{{ m.outlets | rejectattr('archived') | list | length }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="muted">No menu items match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p class="hint">Allergens shown here are the base values. Cooking equipment can add more at specific outlets.</p>
+{% endblock %}

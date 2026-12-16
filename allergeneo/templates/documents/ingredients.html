@@ -1,0 +1,23 @@
+{% extends "documents/_base.html" %}
+{% block style %}
+  .item { margin: 0 0 7px; page-break-inside: avoid; }
+  .item .name { font-weight: bold; font-size: 10pt; }
+  .item .ing { margin: 1px 0; }
+  .item .ing strong { font-weight: bold; }
+  .item .al { margin: 0; }
+  .item .al span { font-weight: bold; }
+{% endblock %}
+{% block body %}
+{% if not items %}<p>This outlet has no menu items.</p>{% endif %}
+{% for category, menu_items in menu %}
+  <h2>{{ category }}</h2>
+  {% for c, m, p, lines in items if m in menu_items %}
+  <div class="item">
+    <div class="name">{{ m.name }}</div>
+    <div class="ing">{{ ingredient_list(lines, phrases) }}</div>
+    <p class="al"><span>Contains:</span> {{ p.contains_list | map(attribute='name') | join(', ') or 'None of the 14 allergens' }}</p>
+    {% if p.may_contain_list %}<p class="al"><span>May contain:</span> {{ p.may_contain_list | map(attribute='name') | join(', ') }}</p>{% endif %}
+  </div>
+  {% endfor %}
+{% endfor %}
+{% endblock %}

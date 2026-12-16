@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Allergen keywords{% endblock %}
+{% block content %}
+<h1>Allergen keyword dictionary</h1>
+<p class="hint">Used to tag allergen ingredients automatically when a supplier ingredient list is pasted. Matching ignores case and only matches whole words. Changes apply to lists pasted from now on; existing tags are not changed.</p>
+<form method="post" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input name="phrase" placeholder="Word or phrase, e.g. quark" required>
+  <select name="allergen">{% for a in allergens %}<option value="{{ a.id }}">{{ a.name }}</option>{% endfor %}</select>
+  <button class="primary">Add keyword</button>
+</form>
+<table class="list" style="margin-top:16px">
+  <thead><tr><th>Allergen</th><th>Keywords</th></tr></thead>
+  <tbody>
+  {% for a in allergens %}
+    <tr><td class="nowrap">{{ a.name }}</td>
+      <td>{% for kw in by_allergen[a.id] %}<form method="post" class="inline kw"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><span class="tag">{{ kw.phrase }} <button class="x" name="delete" value="{{ kw.id }}" title="Remove {{ kw.phrase }}">&times;</button></span></form>{% else %}<span class="muted">None</span>{% endfor %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
