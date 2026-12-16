@@ -97,14 +97,39 @@ def run_migrations_online():
     connectable = get_engine()
 
     with connectable.connect() as connection:
+        sqlite = connection.dialect.name == "sqlite"
+        if sqlite:
+            # Batch migrations rebuild tables (create copy, drop old, rename).
+            # With foreign keys on, dropping a parent table either fails or,
+            # worse, cascades deletes into child tables. Turn enforcement off
+            # for the migration (this PRAGMA is ignored inside a transaction,
+            # so commit anything the connection has open first) and check the
+            # data afterwards instead.
+            connection.commit()
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()  # end SQLAlchemy's autobegun transaction so Alembic opens its own
+
         context.configure(
             connection=connection,
             target_metadata=get_metadata(),
+            transactional_ddl=True if sqlite else None,
             **conf_args
         )
 
         with context.begin_transaction():
+            if sqlite:
+                # pysqlite doesn't open a transaction before DDL on its own,
+                # so a failed migration would leave half-built tables behind.
+                connection.exec_driver_sql("BEGIN")
             context.run_migrations()
+            if sqlite:
+                problems = connection.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
+                if problems:
+                    raise RuntimeError(f"Migration left broken foreign keys, rolling back: {problems[:10]}")
+
+        if sqlite:
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.commit()
 
 
 if context.is_offline_mode():
