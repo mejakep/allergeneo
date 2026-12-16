@@ -23,6 +23,13 @@ def register_cli(app: Flask) -> None:
         seed_reference_data()
         click.echo("Reference data ready.")
 
+    @app.cli.command("seed-sample")
+    def seed_sample():
+        """Load made-up sample stock, menu items and outlets (empty database only)."""
+        from .sample import seed_sample_data
+
+        click.echo(seed_sample_data())
+
     @app.cli.command("ensure-admin")
     def ensure_admin():
         """Create the first admin from ADMIN_EMAIL / ADMIN_PASSWORD if no users exist."""

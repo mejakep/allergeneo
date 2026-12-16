@@ -4,7 +4,10 @@
 {% block content %}
 <div class="page-head">
   <h1>{{ outlet.name }}{% if outlet.archived %} <span class="tag">Archived</span>{% endif %}</h1>
-  <div>{{ archive_buttons(outlet, url_for('outlets.archive', outlet_id=outlet.id), url_for('outlets.restore', outlet_id=outlet.id)) }}</div>
+  <div>
+    <a class="button primary" href="{{ url_for('admin.outlet_pdf', outlet_id=outlet.id, kind='ingredients') }}" target="_blank">Ingredients PDF</a>
+    <a class="button primary" href="{{ url_for('admin.outlet_pdf', outlet_id=outlet.id, kind='matrix') }}" target="_blank">Matrix PDF</a>
+    {{ archive_buttons(outlet, url_for('outlets.archive', outlet_id=outlet.id), url_for('outlets.restore', outlet_id=outlet.id)) }}</div>
 </div>
 
 <nav class="tabs">

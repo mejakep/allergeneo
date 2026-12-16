@@ -1,0 +1,40 @@
+{% from "_macros.html" import ingredient_list %}
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>{{ outlet.name }}: {{ title }}</title>
+<style>
+  @page {
+    size: A4 {{ 'landscape' if landscape else 'portrait' }};
+    margin: 14mm 12mm 18mm;
+    @bottom-left { content: "{{ outlet.name }} · {{ title }} · Ref {{ ref }} · Generated {{ generated.strftime('%d %b %Y %H:%M') }}"; font-size: 7.5pt; color: #555; font-family: "DejaVu Sans", sans-serif; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 7.5pt; color: #555; font-family: "DejaVu Sans", sans-serif; }
+  }
+  body { font-family: "DejaVu Sans", "Liberation Sans", sans-serif; font-size: 9pt; color: #111; margin: 0; }
+  header { display: flex; align-items: center; gap: 12px; border-bottom: 3px solid {{ settings.brand_colour }}; padding-bottom: 6px; margin-bottom: 10px; }
+  header img { max-height: 16mm; max-width: 50mm; }
+  header .titles { flex: 1; }
+  header h1 { margin: 0; font-size: 16pt; color: {{ settings.brand_colour }}; }
+  header .sub { font-size: 10pt; }
+  h2 { font-size: 11pt; color: {{ settings.brand_colour }}; border-bottom: 1px solid #ccc; margin: 12px 0 4px; page-break-after: avoid; }
+  .statements { margin-top: 12px; font-size: 8.5pt; border-top: 1px solid #ccc; padding-top: 6px; page-break-inside: avoid; }
+  .statements p { margin: 0 0 4px; white-space: pre-line; }
+  {% block style %}{% endblock %}
+</style>
+</head>
+<body>
+<header>
+  {% if logo %}<img src="{{ logo }}" alt="">{% endif %}
+  <div class="titles">
+    <h1>{{ title }}</h1>
+    <div class="sub">{{ settings.company_name }} · {{ outlet.name }}{% if outlet.site %}, {{ outlet.site }}{% endif %}</div>
+  </div>
+</header>
+{% block body %}{% endblock %}
+<div class="statements">
+  {% if settings.company_statement %}<p>{{ settings.company_statement }}</p>{% endif %}
+  {% if outlet.statement %}<p>{{ outlet.statement }}</p>{% endif %}
+</div>
+</body>
+</html>

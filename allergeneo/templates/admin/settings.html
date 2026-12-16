@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<form method="post" enctype="multipart/form-data" class="form narrowish">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Company name <input name="company_name" value="{{ s.company_name }}" required></label>
+  <label>Brand colour <input type="color" name="brand_colour" value="{{ s.brand_colour }}"></label>
+  <label>Logo <input type="file" name="logo" accept=".png,.jpg,.jpeg,.svg,.webp">
+    <span class="hint">PNG, JPG, SVG or WebP. Shown at the top of every printed document.</span></label>
+  {% if s.logo_filename %}
+    <div><img src="{{ url_for('admin.logo') }}" alt="Current logo" style="max-height:60px"><br>
+    <label class="check"><input type="checkbox" name="remove_logo" value="1"> Remove logo</label></div>
+  {% endif %}
+  <label>Company allergen statement
+    <textarea name="company_statement" rows="6">{{ s.company_statement }}</textarea>
+    <span class="hint">Printed on every outlet's documents. An outlet's own statement, if set, follows it.</span></label>
+  <div><button class="primary">Save settings</button></div>
+</form>
+<p><a href="{{ url_for('admin.keywords') }}">Allergen keyword dictionary</a> · <a href="{{ url_for('main.audit', entity='Settings') }}">History</a></p>
+{% endblock %}

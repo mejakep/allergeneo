@@ -41,12 +41,12 @@ def create_app(config_object=Config) -> Flask:
     def load_user(user_id: str):
         return db.session.get(User, int(user_id))
 
-    from . import menu, outlets, stock
+    from . import admin, menu, outlets, stock
     from .auth import bp as auth_bp
     from .helpers import render_ingredient
     from .views import bp as main_bp
 
-    for blueprint in (auth_bp, main_bp, stock.bp, menu.bp, outlets.bp):
+    for blueprint in (auth_bp, main_bp, stock.bp, menu.bp, outlets.bp, admin.bp):
         app.register_blueprint(blueprint)
     app.jinja_env.globals["render_ingredient"] = render_ingredient
 
