@@ -36,7 +36,7 @@ def login():
     if form.validate_on_submit():
         email = form.email.data.strip().lower()
         user = db.session.scalar(db.select(User).where(User.email == email))
-        if user and user.check_password(form.password.data):
+        if user and not user.archived and user.check_password(form.password.data):
             login_user(user)
             record_event("login", "User", user.id, summary=user.email)
             db.session.commit()
@@ -65,7 +65,6 @@ def change_password():
             flash("Current password is incorrect.", "error")
         else:
             current_user.set_password(form.new.data)
-            record_event("password_changed", "User", current_user.id, summary=current_user.email)
             db.session.commit()
             flash("Password changed.", "success")
             return redirect(url_for("main.dashboard"))

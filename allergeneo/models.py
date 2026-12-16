@@ -26,6 +26,7 @@ class Audited:
     """
 
     __audit_relations__: tuple[str, ...] = ()
+    __audit_exclude__: tuple[str, ...] = ()
 
 
 ingredient_allergens = db.Table(
@@ -53,13 +54,26 @@ equipment_stock_items = db.Table(
 )
 
 
-class User(UserMixin, db.Model):
+class User(UserMixin, Audited, db.Model):
+    """A login. Every user is an admin; users are archived, never deleted."""
+
     __tablename__ = "users"
+    __audit_exclude__ = ("password_hash",)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True)
+    name: Mapped[str | None] = mapped_column(String(255))
     password_hash: Mapped[str] = mapped_column(String(255))
+    archived: Mapped[bool] = mapped_column(default=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    @property
+    def is_active(self) -> bool:  # Flask-Login refuses inactive users
+        return not self.archived
+
+    @property
+    def display_name(self) -> str:
+        return self.name or self.email
 
     def set_password(self, password: str) -> None:
         self.password_hash = generate_password_hash(password)

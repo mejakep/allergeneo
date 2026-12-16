@@ -39,14 +39,15 @@ def create_app(config_object=Config) -> Flask:
 
     @login_manager.user_loader
     def load_user(user_id: str):
-        return db.session.get(User, int(user_id))
+        user = db.session.get(User, int(user_id))
+        return user if user is not None and not user.archived else None
 
-    from . import admin, menu, outlets, stock, suppliers
+    from . import admin, menu, outlets, stock, suppliers, users
     from .auth import bp as auth_bp
     from .helpers import render_ingredient
     from .views import bp as main_bp
 
-    for blueprint in (auth_bp, main_bp, stock.bp, menu.bp, outlets.bp, admin.bp, suppliers.bp):
+    for blueprint in (auth_bp, main_bp, stock.bp, menu.bp, outlets.bp, admin.bp, suppliers.bp, users.bp):
         app.register_blueprint(blueprint)
     app.jinja_env.globals["render_ingredient"] = render_ingredient
 

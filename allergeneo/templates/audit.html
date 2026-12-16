@@ -5,6 +5,7 @@
 <form class="filters" method="get">
   <select name="entity"><option value="">Any record type</option>{% for t in entity_types %}<option {{ 'selected' if entity == t }}>{{ t }}</option>{% endfor %}</select>
   {% if entity_id %}<input type="hidden" name="id" value="{{ entity_id }}"><span class="tag">Record #{{ entity_id }}</span>{% endif %}
+  {% if by_user %}<input type="hidden" name="user" value="{{ by_user }}"><span class="tag">Changes by user #{{ by_user }}</span>{% endif %}
   <select name="action"><option value="">Any action</option>{% for a in actions %}<option {{ 'selected' if action == a }}>{{ a }}</option>{% endfor %}</select>
   <label>From <input type="date" name="from" value="{{ date_from or '' }}"></label>
   <label>To <input type="date" name="to" value="{{ date_to or '' }}"></label>
@@ -25,6 +26,6 @@
   {% else %}<tr><td colspan="5" class="muted">No entries.</td></tr>{% endfor %}
   </tbody>
 </table>
-<p>{% if page > 1 %}<a href="{{ url_for('main.audit', entity=entity, id=entity_id, action=action, page=page-1) }}">Newer</a>{% endif %}
-   {% if has_more %}<a href="{{ url_for('main.audit', entity=entity, id=entity_id, action=action, page=page+1) }}">Older</a>{% endif %}</p>
+<p>{% if page > 1 %}<a href="{{ url_for('main.audit', entity=entity, id=entity_id, action=action, user=by_user, page=page-1) }}">Newer</a>{% endif %}
+   {% if has_more %}<a href="{{ url_for('main.audit', entity=entity, id=entity_id, action=action, user=by_user, page=page+1) }}">Older</a>{% endif %}</p>
 {% endblock %}

@@ -53,15 +53,17 @@ def register_cli(app: Flask) -> None:
     @click.option("--email", prompt=True)
     @click.password_option()
     def create_admin(email, password):
-        """Create an admin account, or reset its password."""
+        """Create a user, or reset a user's password (restoring them if archived).
+        This is the way back in if nobody can log in."""
         from .models import User
 
         email = email.strip().lower()
         user = db.session.scalar(db.select(User).where(User.email == email)) or User(email=email)
         user.set_password(password)
+        user.archived = False
         db.session.add(user)
         db.session.commit()
-        click.echo(f"Admin {email} saved.")
+        click.echo(f"User {email} saved.")
 
     @app.cli.command("backup")
     @click.option("--label", default="manual")
