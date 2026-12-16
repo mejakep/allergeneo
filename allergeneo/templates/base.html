@@ -11,7 +11,10 @@
   <header class="topbar">
     <a class="brand" href="{{ url_for('main.dashboard') }}">Allergeneo</a>
     <nav>
-      {% block nav %}{% endblock %}
+      <a href="{{ url_for('stock.index') }}">Stock items</a>
+      <a href="{{ url_for('menu.index') }}">Menu items</a>
+      <a href="{{ url_for('outlets.index') }}">Outlets</a>
+      <a href="{{ url_for('main.audit') }}">Audit log</a>
     </nav>
     <div class="account">
       <a href="{{ url_for('auth.change_password') }}">{{ current_user.email }}</a>

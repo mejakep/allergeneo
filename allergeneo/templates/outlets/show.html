@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% from "_macros.html" import allergen_badges, archive_buttons, ingredient_list %}
+{% block title %}{{ outlet.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ outlet.name }}{% if outlet.archived %} <span class="tag">Archived</span>{% endif %}</h1>
+  <div>{{ archive_buttons(outlet, url_for('outlets.archive', outlet_id=outlet.id), url_for('outlets.restore', outlet_id=outlet.id)) }}</div>
+</div>
+
+<nav class="tabs">
+  <a href="#matrix">Allergen matrix</a><a href="#menu">Menu</a><a href="#equipment">Equipment</a><a href="#details">Details</a>
+  <a href="{{ url_for('main.audit', entity='Outlet', id=outlet.id) }}">History</a>
+</nav>
+
+<section id="matrix">
+  <h2>Allergen matrix</h2>
+  {% if menu %}
+  <div class="scroll">
+  <table class="matrix">
+    <thead><tr><th>Menu item</th>{% for a in allergens %}<th class="rot"><span>{{ a.short_name }}</span></th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for category, items in menu %}
+      <tr class="cat"><td colspan="{{ allergens | length + 1 }}">{{ category }}</td></tr>
+      {% for m in items %}{% set p = profiles[m.id] %}
+      <tr><td><a href="{{ url_for('menu.edit', item_id=m.id) }}">{{ m.name }}</a></td>
+        {% for a in allergens %}{% set st = p.state(a) %}
+        <td class="cell {{ st or '' }}" title="{{ p.reasons(a) | join('; ') }}">{% if st == 'contains' %}&#10004;{% elif st == 'may_contain' %}&#9651;{% endif %}</td>
+        {% endfor %}</tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint">&#10004; contains &nbsp; &#9651; may contain. Hover a mark to see why.</p>
+  <details><summary>Ingredients</summary>
+    {% for category, items in menu %}<h3>{{ category }}</h3>
+      {% for m in items %}<p><strong>{{ m.name }}</strong>: {{ ingredient_list(lines[m.id], phrases) }}</p>{% endfor %}
+    {% endfor %}
+  </details>
+  {% else %}<p class="muted">No menu items yet.</p>{% endif %}
+</section>
+
+<section id="menu">
+  <h2>Menu</h2>
+  <form method="post" action="{{ url_for('outlets.update_menu', outlet_id=outlet.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="search" class="menu-filter" placeholder="Filter menu items" oninput="for (const l of this.form.querySelectorAll('label.check')) l.hidden = !l.textContent.toLowerCase().includes(this.value.toLowerCase())">
+    <div class="checks cols">
+      {% for m in all_items %}<label class="check"><input type="checkbox" name="menu_item" value="{{ m.id }}" {{ 'checked' if m.id in on_menu }}> {{ m.name }}{% if m.category %} <span class="muted">· {{ m.category }}</span>{% endif %}</label>{% endfor %}
+    </div>
+    <button class="primary">Save menu</button>
+  </form>
+  {% if other_outlets %}
+  <form method="post" action="{{ url_for('outlets.copy_from', outlet_id=outlet.id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    Copy
+    <select name="what"><option value="menu">menu</option><option value="equipment">equipment</option><option value="both">menu and equipment</option></select>
+    from <select name="source">{% for o in other_outlets %}<option value="{{ o.id }}">{{ o.name }}</option>{% endfor %}</select>
+    <button class="secondary">Copy</button>
+    <span class="hint">Adds to what's already here.</span>
+  </form>
+  {% endif %}
+</section>
+
+<section id="equipment">
+  <h2>Bulk cooking equipment</h2>
+  <p class="hint">Only fryers, steamers, ovens and similar. The cooking medium's allergens count as <em>contains</em> for anything cooked in it; allergens of other stock on the same equipment become <em>may contain</em>.</p>
+  {% macro equipment_form(eq, action, button) -%}
+  <form method="post" action="{{ action }}" class="equipment form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="grid3">
+      <label>Name <input name="name" value="{{ eq.name if eq else '' }}" placeholder="e.g. Fryer 1" required></label>
+      <label>Type <select name="kind">{% for k in kinds %}<option value="{{ k }}" {{ 'selected' if eq and eq.kind == k }}>{{ k | capitalize }}</option>{% endfor %}</select></label>
+      <label>Cooking medium <select name="medium"><option value="">None</option>
+        {% for s in all_stock %}<option value="{{ s.id }}" {{ 'selected' if eq and eq.medium_id == s.id }}>{{ s.name }}</option>{% endfor %}</select></label>
+    </div>
+    <p class="muted">Stock items cooked in it here</p>
+    {% set chosen = eq.stock_items | map(attribute='id') | list if eq else [] %}
+    <div class="checks cols">
+      {% for s in menu_stock %}<label class="check"><input type="checkbox" name="stock" value="{{ s.id }}" {{ 'checked' if s.id in chosen }}> {{ s.name }}</label>{% endfor %}
+      {% if eq %}{% for s in eq.stock_items if s not in menu_stock %}<label class="check"><input type="checkbox" name="stock" value="{{ s.id }}" checked> {{ s.name }} <span class="muted">(not on this menu)</span></label>{% endfor %}{% endif %}
+    </div>
+    {% if not menu_stock %}<p class="muted">Add menu items first; their stock items appear here.</p>{% endif %}
+    <button class="primary">{{ button }}</button>
+    {% if eq %}<button class="secondary danger" name="delete" value="1" formnovalidate>Remove</button>{% endif %}
+  </form>
+  {%- endmacro %}
+  {% for eq in outlet.equipment %}
+    <h3>{{ eq.name }}</h3>
+    {{ equipment_form(eq, url_for('outlets.update_equipment', outlet_id=outlet.id, eq_id=eq.id), 'Save') }}
+  {% endfor %}
+  <details {{ 'open' if not outlet.equipment }}><summary>Add equipment</summary>
+    {{ equipment_form(None, url_for('outlets.add_equipment', outlet_id=outlet.id), 'Add equipment') }}
+  </details>
+</section>
+
+<section id="details">
+  <h2>Details</h2>
+  <form method="post" action="{{ url_for('outlets.update_details', outlet_id=outlet.id) }}" class="form narrowish">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Name <input name="name" value="{{ outlet.name }}" required></label>
+    <label>Site <input name="site" value="{{ outlet.site or '' }}"></label>
+    <label>Outlet allergen statement (optional) <textarea name="statement" rows="3">{{ outlet.statement or '' }}</textarea>
+      <span class="hint">Printed under the company statement on this outlet's documents.</span></label>
+    <label>Notes <textarea name="notes" rows="2">{{ outlet.notes or '' }}</textarea></label>
+    <div><button class="primary">Save details</button></div>
+  </form>
+</section>
+{% endblock %}

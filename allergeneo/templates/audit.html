@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<h1>Audit log</h1>
+<form class="filters" method="get">
+  <select name="entity"><option value="">Any record type</option>{% for t in entity_types %}<option {{ 'selected' if entity == t }}>{{ t }}</option>{% endfor %}</select>
+  {% if entity_id %}<input type="hidden" name="id" value="{{ entity_id }}"><span class="tag">Record #{{ entity_id }}</span>{% endif %}
+  <select name="action"><option value="">Any action</option>{% for a in actions %}<option {{ 'selected' if action == a }}>{{ a }}</option>{% endfor %}</select>
+  <label>From <input type="date" name="from" value="{{ date_from or '' }}"></label>
+  <label>To <input type="date" name="to" value="{{ date_to or '' }}"></label>
+  <button class="secondary">Filter</button> <a href="{{ url_for('main.audit') }}">Clear</a>
+</form>
+<table class="list audit">
+  <thead><tr><th>When (UTC)</th><th>Who</th><th>Action</th><th>Record</th><th>Changes</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr>
+      <td class="nowrap">{{ e.timestamp.strftime('%d %b %Y %H:%M') }}</td>
+      <td>{{ e.user_email or 'system' }}</td>
+      <td>{{ e.action }}</td>
+      <td><a href="{{ url_for('main.audit', entity=e.entity_type, id=e.entity_id) }}">{{ e.entity_type }}{% if e.entity_id %} #{{ e.entity_id }}{% endif %}</a>{% if e.summary %}<br><span class="muted">{{ e.summary }}</span>{% endif %}</td>
+      <td>{% set rows = diff(e) %}{% if rows %}<details><summary>{{ rows | length }} field{{ 's' if rows | length != 1 }}</summary>
+        <table class="mini">{% for k, b, a in rows %}<tr><th>{{ k }}</th><td class="before">{{ b if b is not none else '' }}</td><td>{{ a if a is not none else '' }}</td></tr>{% endfor %}</table></details>{% endif %}</td>
+    </tr>
+  {% else %}<tr><td colspan="5" class="muted">No entries.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p>{% if page > 1 %}<a href="{{ url_for('main.audit', entity=entity, id=entity_id, action=action, page=page-1) }}">Newer</a>{% endif %}
+   {% if has_more %}<a href="{{ url_for('main.audit', entity=entity, id=entity_id, action=action, page=page+1) }}">Older</a>{% endif %}</p>
+{% endblock %}

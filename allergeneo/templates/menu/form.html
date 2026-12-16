@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import allergen_badges, archive_buttons, ingredient_list %}
+{% block title %}{{ 'New menu item' if is_new else item.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ 'New menu item' if is_new else item.name }}{% if item.archived %} <span class="tag">Archived</span>{% endif %}</h1>
+  {% if not is_new %}
+  <div>
+    <form method="post" action="{{ url_for('menu.duplicate', item_id=item.id) }}" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secondary">Duplicate</button>
+    </form>
+    {{ archive_buttons(item, url_for('menu.archive', item_id=item.id), url_for('menu.restore', item_id=item.id)) }}
+  </div>
+  {% endif %}
+</div>
+<div class="layout">
+<form method="post" class="form main">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid2">
+    <label>Name <input name="name" value="{{ item.name or '' }}" required></label>
+    <label>Category <input name="category" value="{{ item.category or '' }}" list="categories" placeholder="e.g. Burgers, Sides, Desserts"></label>
+  </div>
+  <datalist id="categories">{% for c in categories %}<option value="{{ c }}">{% endfor %}</datalist>
+  <label>Description <textarea name="description" rows="2">{{ item.description or '' }}</textarea></label>
+
+  <fieldset>
+    <legend>Stock items, in the order they should be listed</legend>
+    {% macro stock_select(selected_id) -%}
+      <select name="component">
+        <option value="">Choose a stock item</option>
+        {% for s in stock %}<option value="{{ s.id }}" {{ 'selected' if s.id == selected_id }}>{{ s.name }}{% if s.supplier %} ({{ s.supplier }}){% endif %}</option>{% endfor %}
+      </select>
+    {%- endmacro %}
+    <ol class="components">
+      {% for c in item.components %}<li>{{ stock_select(c.stock_item_id) }}{% if c.stock_item.archived %} <span class="warning">archived</span>{% endif %}</li>{% endfor %}
+      {% for _ in range(blank_rows) %}<li>{{ stock_select(None) }}</li>{% endfor %}
+    </ol>
+    <p class="hint">Leave a row blank to remove it. Save to get more blank rows.</p>
+  </fieldset>
+  <div><button class="primary">Save</button> <a href="{{ url_for('menu.index') }}">Back to menu items</a></div>
+</form>
+
+{% if not is_new %}
+<aside class="side">
+  {% if profile %}
+  <h2>Ingredients</h2>
+  <p class="ingredients">{{ ingredient_list(lines, phrases) }}</p>
+  <p><strong>Contains:</strong> {{ allergen_badges(profile.contains_list, 'contains') or 'None' }}</p>
+  <p><strong>May contain:</strong> {{ allergen_badges(profile.may_contain_list, 'may') or 'None' }}</p>
+  {% endif %}
+  <h2>Outlets</h2>
+  {% if outlet_profiles %}
+  <table class="mini">
+    {% for outlet, p in outlet_profiles %}
+    <tr><td><a href="{{ url_for('outlets.show', outlet_id=outlet.id) }}">{{ outlet.name }}</a></td>
+      <td>{% set extra_c = p.contains_list | rejectattr('id', 'in', profile.contains.keys() | list) | list %}
+          {% set extra_m = p.may_contain_list | rejectattr('id', 'in', profile.may_contain.keys() | list) | list %}
+          {% if extra_c or extra_m %}{{ allergen_badges(extra_c, 'contains') }}{{ allergen_badges(extra_m, 'may') }} <span class="muted">from equipment</span>{% else %}<span class="muted">Same as base</span>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">Not on any outlet's menu yet.</p>{% endif %}
+  <p><a href="{{ url_for('main.audit', entity='MenuItem', id=item.id) }}">History</a></p>
+</aside>
+{% endif %}
+</div>
+{% endblock %}

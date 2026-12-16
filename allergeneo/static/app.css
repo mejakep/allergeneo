@@ -23,3 +23,57 @@ button.primary { background: var(--brand); color: #fff; border: 0; border-radius
 .card { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px; min-width: 160px; }
 .card .num { font-size: 28px; font-weight: 700; }
 .footer { text-align: center; color: var(--muted); font-size: 13px; padding: 24px; }
+h1 { margin: 0 0 16px; }
+h2 { font-size: 18px; margin: 24px 0 8px; }
+.page-head { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.page-head h1 { margin: 0; }
+.button { display: inline-block; text-decoration: none; }
+a.button.primary { color: #fff; background: var(--brand); border-radius: 6px; padding: 9px 16px; font-weight: 600; }
+button.secondary { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; }
+button.danger { color: #a32020; }
+form.inline { display: inline; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 16px 0; }
+.filters label { display: flex; gap: 6px; align-items: center; }
+table.list { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); }
+table.list th, table.list td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+table.list thead th { background: #eef1f4; font-size: 13px; }
+tr.archived td { color: var(--muted); }
+.muted { color: var(--muted); }
+.hint { color: var(--muted); font-size: 13px; font-weight: 400; }
+.warning { color: #8a5a00; }
+.flash-warning { background: #fff4d6; }
+.tag { font-size: 12px; background: #eef1f4; border-radius: 4px; padding: 2px 6px; vertical-align: middle; }
+.badge { display: inline-block; font-size: 12px; border-radius: 4px; padding: 1px 6px; margin: 1px 2px 1px 0; }
+.badge-contains { background: #1d232a; color: #fff; }
+.badge-may { background: #fff; border: 1px dashed #5d6875; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.side { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 4px 16px 12px; }
+.side ul { margin: 0 0 8px; padding-left: 18px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+fieldset { border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.checks { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.checks.cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin: 8px 0 12px; }
+label.check { font-weight: 400; display: flex; gap: 6px; align-items: center; }
+.scroll { overflow-x: auto; }
+th.rot { height: 110px; white-space: nowrap; vertical-align: bottom; padding: 0 2px; }
+th.rot span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 12px; }
+table.tag-grid, table.matrix { border-collapse: collapse; background: #fff; }
+table.tag-grid td, table.matrix td { border: 1px solid var(--line); padding: 4px 6px; text-align: center; }
+table.tag-grid td:first-child, table.matrix td:first-child { text-align: left; min-width: 200px; }
+table.matrix td.cell { width: 30px; font-size: 16px; }
+table.matrix td.contains { background: #1d232a; color: #fff; }
+table.matrix td.may_contain { background: #e6e9ed; }
+table.matrix tr.cat td { background: #eef1f4; font-weight: 600; text-align: left; }
+ol.components { padding-left: 22px; display: grid; gap: 6px; }
+ol.components select { min-width: 320px; }
+.ingredients { line-height: 1.6; }
+table.mini th, table.mini td { padding: 2px 6px; text-align: left; vertical-align: top; font-size: 13px; }
+table.mini td.before { color: #a32020; text-decoration: line-through; }
+.nowrap { white-space: nowrap; }
+nav.tabs { display: flex; gap: 16px; margin: 12px 0; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+section { margin-bottom: 32px; }
+.narrowish { max-width: 640px; }
+.inline-form { margin-top: 12px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+form.equipment { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
+.menu-filter { margin: 4px 0; min-width: 280px; }
