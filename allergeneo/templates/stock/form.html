@@ -22,6 +22,7 @@
 <div class="layout">
 <form method="post" class="form main">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if impact %}<input type="hidden" name="confirmed" value="1">{% endif %}
   <div class="grid2">
     <label>Name <input name="name" value="{{ stock.name or '' }}" required></label>
     <label>Supplier
@@ -44,6 +45,7 @@
   <fieldset>
     <legend>Allergen tags per ingredient</legend>
     <p class="hint">Edit an ingredient's wording here and the text box above updates to match. Tagged ingredients print in bold and make up this item's "contains".</p>
+    <p class="warning" id="grid-stale" hidden>You've edited the ingredients text box, so this table is out of date. Save to rebuild it; ticks on unchanged ingredients are kept.</p>
     <input type="hidden" name="ing_count" value="{{ stock.ingredients | length }}">
     <div class="scroll">
     <table class="tag-grid">
@@ -112,11 +114,20 @@
 <script>
 (function () {
   // Keep the ingredients text box in step with the editable grid.
+  // Whichever was edited last wins: once the text box is typed in, the
+  // table's wording is out of date, so lock it rather than overwrite the
+  // text box from it (which would drop what was just typed).
   const textarea = document.getElementById("ingredients-text");
   const cells = document.querySelectorAll("input.ing-text");
-  cells.forEach((c) => c.addEventListener("input", () => {
-    textarea.value = Array.from(cells).map((x) => x.value.trim()).filter(Boolean).join(", ");
-  }));
+  const stale = document.getElementById("grid-stale");
+  const gridText = () => Array.from(cells).map((x) => x.value.trim()).filter(Boolean).join(", ");
+  cells.forEach((c) => c.addEventListener("input", () => { textarea.value = gridText(); }));
+  textarea.addEventListener("input", () => {
+    if (!cells.length) return;
+    const edited = textarea.value.trim() !== gridText();
+    cells.forEach((c) => { c.readOnly = edited; });
+    if (stale) stale.hidden = !edited;
+  });
 
   // Add-supplier pop-up.
   const combo = document.getElementById("supplier-combo");

@@ -177,3 +177,43 @@ def test_outlet_add_and_remove_menu_item(logged_in, db):
     logged_in.post(f"/outlets/{o.id}/menu/{item.id}/remove")
     db.session.expire_all()
     assert db.session.get(Outlet, o.id).menu_items == []
+
+
+def test_comma_in_grid_wording_survives_textbox_edit(logged_in, db, allergen):
+    create_stock(logged_in, "Sauce", "Water, Spice mix")
+    s = stock_by_name(db, "Sauce")
+    celery = str(allergen("celery").id)
+    # Reword in the grid with a comma and tag it.
+    logged_in.post(f"/stock/{s.id}", data={
+        "name": "Sauce", "ing_count": "2", "ing-text-0": "Water",
+        "ing-text-1": "Spice mix, ground", "tag-1": [celery],
+        "ingredients_text": "Water, Spice mix, ground",
+    })
+    # Later, add an ingredient in the text box.
+    logged_in.post(f"/stock/{s.id}", data={
+        "name": "Sauce", "ing_count": "2", "ing-text-0": "Water",
+        "ing-text-1": "Spice mix, ground", "tag-1": [celery],
+        "ingredients_text": "Water, Spice mix, ground, Salt",
+    })
+    db.session.expire_all()
+    s = stock_by_name(db, "Sauce")
+    assert [i.text for i in s.ingredients] == ["Water", "Spice mix, ground", "Salt"]
+    assert [a.code for a in s.ingredients[1].allergens] == ["celery"]
+
+
+def test_confirm_page_shows_the_new_values(logged_in, db):
+    create_stock(logged_in, "Bun", "Wheat flour")
+    bun = stock_by_name(db, "Bun")
+    logged_in.post("/menu/new", data={"name": "Burger", "component": [str(bun.id), ""]})
+    r = logged_in.post(f"/stock/{bun.id}", data={
+        "name": "Bun", "ingredients_text": "Wheat flour, Sesame seeds", "notes": "New recipe"})
+    html = r.get_data(as_text=True)
+    assert "This change affects 1 menu item" in html
+    main_form = html.split('class="form main"', 1)[1]
+    assert "Wheat flour, Sesame seeds</textarea>" in main_form
+    assert "New recipe" in main_form
+    assert 'name="confirmed" value="1"' in main_form  # the lower Save confirms too
+    db.session.expire_all()
+    bun = stock_by_name(db, "Bun")
+    assert [i.text for i in bun.ingredients] == ["Wheat flour"]  # nothing saved yet
+    assert bun.notes is None
