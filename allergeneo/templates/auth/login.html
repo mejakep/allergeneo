@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="narrow">
+  <h1>Allergeneo</h1>
+  <form method="post" class="form">
+    {{ form.hidden_tag() }}
+    <label>{{ form.email.label }} {{ form.email(autofocus=true, autocomplete="username") }}</label>
+    <label>{{ form.password.label }} {{ form.password(autocomplete="current-password") }}</label>
+    <button class="primary">Log in</button>
+  </form>
+</div>
+{% endblock %}
