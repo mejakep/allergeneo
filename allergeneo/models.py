@@ -54,8 +54,12 @@ equipment_stock_items = db.Table(
 )
 
 
+ROLES = {"admin": "Admin", "viewer": "View only"}
+
+
 class User(UserMixin, Audited, db.Model):
-    """A login. Every user is an admin; users are archived, never deleted."""
+    """A login: an admin who can change everything, or a viewer who can only
+    look. Users are archived, never deleted."""
 
     __tablename__ = "users"
     __audit_exclude__ = ("password_hash",)
@@ -65,7 +69,16 @@ class User(UserMixin, Audited, db.Model):
     name: Mapped[str | None] = mapped_column(String(255))
     password_hash: Mapped[str] = mapped_column(String(255))
     archived: Mapped[bool] = mapped_column(default=False, server_default="0")
+    role: Mapped[str] = mapped_column(String(16), default="admin", server_default="admin")
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+    @property
+    def is_admin(self) -> bool:
+        return self.role == "admin"
+
+    @property
+    def role_label(self) -> str:
+        return ROLES.get(self.role, self.role)
 
     @property
     def is_active(self) -> bool:  # Flask-Login refuses inactive users

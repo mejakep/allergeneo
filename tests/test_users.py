@@ -7,8 +7,8 @@ from allergeneo.models import AuditEntry, User
 PW = "a long enough pw"
 
 
-def _add(client, email="sam@example.com", name="Sam", pw=PW, confirm=None):
-    return client.post("/users/new", data={"email": email, "name": name, "password": pw,
+def _add(client, email="sam@example.com", name="Sam", pw=PW, confirm=None, role="admin"):
+    return client.post("/users/new", data={"email": email, "name": name, "password": pw, "role": role,
                                            "confirm": pw if confirm is None else confirm})
 
 

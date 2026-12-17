@@ -43,7 +43,7 @@ def register_cli(app: Flask) -> None:
         if not email or not password:
             click.echo("No users yet: set ADMIN_EMAIL and ADMIN_PASSWORD in .env.", err=True)
             return
-        user = User(email=email.strip().lower())
+        user = User(email=email.strip().lower(), role="admin")
         user.set_password(password)
         db.session.add(user)
         db.session.commit()
@@ -53,14 +53,15 @@ def register_cli(app: Flask) -> None:
     @click.option("--email", prompt=True)
     @click.password_option()
     def create_admin(email, password):
-        """Create a user, or reset a user's password (restoring them if archived).
-        This is the way back in if nobody can log in."""
+        """Create an admin, or reset a user's password (restoring them if archived
+        and making them an admin). This is the way back in if nobody can log in."""
         from .models import User
 
         email = email.strip().lower()
         user = db.session.scalar(db.select(User).where(User.email == email)) or User(email=email)
         user.set_password(password)
         user.archived = False
+        user.role = "admin"
         db.session.add(user)
         db.session.commit()
         click.echo(f"User {email} saved.")

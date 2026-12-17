@@ -1,12 +1,12 @@
 # Allergeneo product spec
 
-v1.0 · 17 December 2026 · Describes what v1.0.0 does. Update it alongside any change in behaviour.
+v1.1 · 17 December 2026 · Describes v1.1.0: v1.0.0 plus view-only users. Update it alongside any change in behaviour.
 
 ## Overview
 
 Allergeneo is an internal web app that keeps allergen and ingredient information correct across 20 to 30 catering outlets at a seaside theme park and other seaside attractions. Ingredients are entered once, on the stock item, and every menu item, outlet menu and printed document that uses that stock item updates automatically.
 
-**Users.** One role for v1: every user is an admin who creates, edits and prints everything, including managing other users. There are no outlet-level logins yet.
+**Users.** Two roles. Admins create, edit and print everything, including managing other users. View-only users can look up stock items, menu items, suppliers and outlets and open outlet PDFs, but cannot change anything. There are no outlet-level logins yet.
 
 **In scope for v1**
 
@@ -16,7 +16,7 @@ Allergeneo is an internal web app that keeps allergen and ingredient information
 - Shared cooking equipment (fryers, steamers, ovens) that adds allergens from the cooking oil and from shared use
 - Printable per-outlet documents: a full menu ingredients document and an allergen matrix of the 14 allergens, carrying company branding, a company-wide allergen statement and an optional outlet statement
 - Supplier records shared by stock items
-- User accounts, all admins, archived rather than deleted
+- User accounts, admin or view-only, archived rather than deleted
 - A dashboard of things needing attention and recent changes
 - A full audit log of every change
 - Usable on phones and tablets (not mobile-first)
@@ -26,7 +26,7 @@ Allergeneo is an internal web app that keeps allergen and ingredient information
 **Not in v1**
 
 - Customer-facing online view (planned for later)
-- Multiple user roles or outlet manager logins
+- Outlet manager logins, or roles other than admin and view-only
 - Quantities, recipe costing or nested sub-recipes
 - Sign-off or approval before a change takes effect
 - Nutrition information
@@ -50,7 +50,7 @@ Stock items ──> Menu items ──> Outlet menus ──> Printed documents
 | Outlet | name, site, notes, outlet allergen statement (optional), menu items, archived flag | An outlet’s menu is a list of shared menu items. A menu item can sit on any number of outlets. |
 | Cooking equipment | outlet, name, type (fryer, steamer, oven), cooking medium (a stock item, optional), stock items cooked in it | See Shared cooking equipment. |
 | Settings | company name, logo, brand colour, company allergen statement | One set for the whole company. |
-| User | email (unique), name, password hash, archived flag | Every user is an admin. Archived users cannot log in. |
+| User | email (unique), name, password hash, role (admin or viewer), archived flag | Existing users from v1.0 became admins. Archived users cannot log in. |
 | Audit entry | timestamp, user, action, entity type, entity id, before, after | One row per change. See Audit log. |
 
 **Derived values (never stored, always computed)**
@@ -82,7 +82,7 @@ Each outlet has its own equipment list. Each piece of equipment has an optional 
 
 ## Features and screens
 
-Every screen is behind the admin login. Lists are searchable and filterable by name, allergen and archived status.
+Every screen is behind a login. View-only users see the stock, menu item, supplier and outlet screens and outlet PDFs, and nothing else (see Users). Lists are searchable and filterable by name, allergen and archived status.
 
 **Stock items**
 
@@ -136,13 +136,15 @@ Every screen is behind the admin login. Lists are searchable and filterable by n
 - List (active / archived / all), create (name, email, initial password of at least 10 characters), edit name and email, set a new password, archive and restore.
 - Archived users cannot log in and are signed out on their next request. You cannot archive yourself.
 - Each user links to changes made to them and changes made by them.
+- Users have a role: **Admin** or **View only**. New users default to View only. Role changes are logged. You cannot change your own role, so there is always at least one active admin.
+- View-only users can open the dashboard, the stock, menu item, supplier and outlet lists and records, and outlet PDFs, and can change their own password. Every other request is refused with a "view-only access" page: any form submission, the new-record pages, printing, the audit log, users, settings and keywords. The check is central and denies by default, so a new form is admin-only unless it is explicitly allowed.
 
 **Admin**
 
 - Log in and out; change your own password.
 - Settings: company name, logo upload, brand colour and the company-wide allergen statement (seeded with a sample). Changes apply to every outlet’s next printout.
 - Allergen keyword dictionary editor.
-- First admin account created from the `.env` file on first start. `flask create-admin` creates a user or resets a password (restoring an archived account), as the way back in if nobody can log in.
+- First admin account created from the `.env` file on first start. `flask create-admin` creates an admin or resets a password (restoring an archived account and making it an admin), as the way back in if nobody can log in.
 - A seed command loads made-up sample data (suppliers, stock items, menu items, outlets, fryers) for development and demos.
 
 **Phones and tablets**
@@ -199,7 +201,7 @@ One Docker image, built by GitHub Actions and published to GitHub Container Regi
 | Database | SQLite in WAL mode on a Docker volume | One admin, light load; WAL lets gunicorn workers read while one writes |
 | ORM and migrations | SQLAlchemy, Alembic (via Flask-Migrate) | Schema upgrades run safely on start-up against the existing volume; keeps a later move to Postgres open |
 | Pages | Jinja templates, plain CSS and a little vanilla JavaScript (`static/combo.js` search-select) | No JavaScript build step; one container |
-| Auth | Flask-Login, hashed password, CSRF protection | Single admin role, room for more roles later |
+| Auth | Flask-Login, hashed password, CSRF protection; roles checked in one `before_request` hook | Admin and view-only roles, deny by default; room for more roles later |
 | PDFs | WeasyPrint | Documents designed in HTML and CSS |
 | HTTPS | Optional: an existing reverse proxy, or Caddy | Automatic certificates; the app itself speaks plain HTTP inside the network |
 | Backups | SQLite backup before every start (before migrations) and nightly, into `DATA_PATH/backups`, kept for `BACKUP_KEEP_DAYS` | The database is the only copy of the allergen data |
