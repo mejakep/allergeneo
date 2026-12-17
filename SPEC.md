@@ -138,6 +138,8 @@ Every screen is behind a login. View-only users see the stock, menu item, suppli
 - Each user links to changes made to them and changes made by them.
 - Users have a role: **Admin** or **View only**. New users default to View only. Role changes are logged. You cannot change your own role, so there is always at least one active admin.
 - View-only users can open the dashboard, the stock, menu item, supplier and outlet lists and records, and outlet PDFs, and can change their own password. Every other request is refused with a "view-only access" page: any form submission, the new-record pages, printing, the audit log, users, settings and keywords. The check is central and denies by default, so a new form is admin-only unless it is explicitly allowed.
+- Viewers see the same screens read-only: form fields are greyed out, and there are no Save, New, Archive, Duplicate, Add to menu, Remove or Copy controls and no History links. An outlet's equipment is shown as text (type, cooking medium, what else it cooks). Their dashboard lists every outlet with links to its matrix and ingredients PDFs, in place of "Needs attention" and "Recent changes".
+- A viewer opening an outlet PDF is not a print: it isn't logged and doesn't clear "changed since last print", which tracks what admins have printed for the outlets.
 
 **Admin**
 

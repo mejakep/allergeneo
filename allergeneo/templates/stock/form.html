@@ -19,6 +19,7 @@
 <form method="post" class="form main" id="stock-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if impact %}<input type="hidden" name="confirmed" value="1">{% endif %}
+  <fieldset class="bare"{{ " disabled" if not can_edit() }}>
   <div class="grid2">
     <label>Name <input name="name" value="{{ stock.name or '' }}" required></label>
     <label>Supplier
@@ -28,19 +29,19 @@
       </div>
     </label>
     <label>Supplier product code <input name="product_code" value="{{ stock.product_code or '' }}"></label>
-    <label>Last checked against supplier spec <input type="date" name="last_checked" value="{{ today.isoformat() }}">
-      {% if stock.last_checked and stock.last_checked != today %}<span class="hint">Previously {{ stock.last_checked.strftime('%d %b %Y') }}. Saving records today unless you change it.</span>{% endif %}</label>
+    <label>Last checked against supplier spec <input type="date" name="last_checked" value="{{ today.isoformat() if can_edit() else (stock.last_checked.isoformat() if stock.last_checked else '') }}">
+      {% if can_edit() and stock.last_checked and stock.last_checked != today %}<span class="hint">Previously {{ stock.last_checked.strftime('%d %b %Y') }}. Saving records today unless you change it.</span>{% endif %}</label>
   </div>
 
   <label>Ingredients
     <textarea name="ingredients_text" id="ingredients-text" rows="5" placeholder="Paste the supplier's full ingredient list">{{ ingredients_text }}</textarea>
-    <span class="hint">Paste as printed. The list is split on commas outside brackets, and allergen ingredients are tagged automatically from the keyword dictionary. You can tidy each ingredient's wording in the table below after saving.</span>
+    {% if can_edit() %}<span class="hint">Paste as printed. The list is split on commas outside brackets, and allergen ingredients are tagged automatically from the keyword dictionary. You can tidy each ingredient's wording in the table below after saving.</span>{% endif %}
   </label>
 
   {% if stock.ingredients %}
   <fieldset>
     <legend>Allergen tags per ingredient</legend>
-    <p class="hint">Edit an ingredient's wording here and the text box above updates to match. Tagged ingredients print in bold and make up this item's "contains".</p>
+    <p class="hint">{% if can_edit() %}Edit an ingredient's wording here and the text box above updates to match. {% endif %}Tagged ingredients print in bold and make up this item's "contains".</p>
     <p class="warning" id="grid-stale" hidden>You've edited the ingredients text box, so this table is out of date. Save to rebuild it; ticks on unchanged ingredients are kept.</p>
     <input type="hidden" name="ing_count" value="{{ stock.ingredients | length }}">
     <div class="scroll">
@@ -68,7 +69,8 @@
   </fieldset>
 
   <label>Notes <textarea name="notes" rows="2">{{ stock.notes or '' }}</textarea></label>
-  <div><button class="primary">Save</button> <a href="{{ url_for('stock.index') }}">Back to stock items</a></div>
+  </fieldset>
+  <div>{% if can_edit() %}<button class="primary">Save</button> {% endif %}<a href="{{ url_for('stock.index') }}">Back to stock items</a></div>
 </form>
 
 {% if not is_new %}
@@ -90,7 +92,7 @@
     <ul>{% for o in used.outlets %}<li><a href="{{ url_for('outlets.show', outlet_id=o.id) }}">{{ o.name }}</a></li>{% endfor %}</ul>
   {% endif %}
   {% if not used.menu_items and not used.equipment %}<p class="muted">Not used anywhere yet.</p>{% endif %}
-  <p><a href="{{ url_for('main.audit', entity='StockItem', id=stock.id) }}">History</a></p>
+  {% if can_edit() %}<p><a href="{{ url_for('main.audit', entity='StockItem', id=stock.id) }}">History</a></p>{% endif %}
 </aside>
 {% endif %}
 </div>

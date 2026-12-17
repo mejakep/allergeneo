@@ -5,15 +5,15 @@
 <div class="layout">
 <form method="post" class="form main">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  {% include "suppliers/_fields.html" %}
-  <div><button class="primary">Save</button> <a href="{{ url_for('suppliers.index') }}">Back to suppliers</a></div>
+  <fieldset class="bare"{{ " disabled" if not can_edit() }}>{% include "suppliers/_fields.html" %}</fieldset>
+  <div>{% if can_edit() %}<button class="primary">Save</button> {% endif %}<a href="{{ url_for('suppliers.index') }}">Back to suppliers</a></div>
 </form>
 {% if not is_new %}
 <aside class="side">
   <h2>Stock items</h2>
   {% if stock %}<ul>{% for s in stock %}<li><a href="{{ url_for('stock.edit', stock_id=s.id) }}">{{ s.name }}</a>{% if s.archived %} (archived){% endif %}</li>{% endfor %}</ul>
   {% else %}<p class="muted">None yet.</p>{% endif %}
-  <p><a href="{{ url_for('main.audit', entity='Supplier', id=supplier.id) }}">History</a></p>
+  {% if can_edit() %}<p><a href="{{ url_for('main.audit', entity='Supplier', id=supplier.id) }}">History</a></p>{% endif %}
 </aside>
 {% endif %}
 </div>

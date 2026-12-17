@@ -137,3 +137,50 @@ def test_create_admin_restores_admin_role(app, db, viewer):
     assert "saved" in result.output
     db.session.refresh(viewer)
     assert viewer.role == "admin" and viewer.check_password("brand new password")
+
+
+def test_viewer_screens_are_read_only(as_viewer, db):
+    seed_sample_data()
+    stock = db.session.scalar(db.select(StockItem).where(StockItem.name == "Battered cod"))
+    page = as_(as_viewer).get(f"/stock/{stock.id}").get_data(as_text=True)
+    assert 'class="bare" disabled' in page
+    assert ">Save<" not in page and "Archive" not in page and "History" not in page
+    assert stock.last_checked.isoformat() in page  # shows the real date, not today
+    page = as_(as_viewer).get("/menu/1").get_data(as_text=True)
+    assert 'class="bare" disabled' in page and "Duplicate" not in page and ">Save<" not in page
+    page = as_(as_viewer).get("/suppliers/1").get_data(as_text=True)
+    assert 'class="bare" disabled' in page and ">Save<" not in page
+    page = as_(as_viewer).get("/outlets/3").get_data(as_text=True)  # The Mariner
+    assert "Add to menu" not in page and "Remove" not in page and "Save details" not in page
+    assert "Copy" not in page and "Add equipment" not in page
+    assert "Fryer 2" in page and "Also cooks:" in page and "Matrix PDF" in page
+    for url in ["/stock/", "/menu/", "/suppliers/", "/outlets/"]:
+        assert "New " not in as_(as_viewer).get(url).get_data(as_text=True).split("</h1>")[1].split("</div>")[0], url
+
+
+def test_admin_screens_stay_editable(logged_in, db):
+    seed_sample_data()
+    page = logged_in.get("/stock/1").get_data(as_text=True)
+    assert 'class="bare">' in page and ">Save<" in page and "Archive" in page
+    assert "Add to menu" in logged_in.get("/outlets/1").get_data(as_text=True)
+
+
+def test_viewer_dashboard_lists_outlet_documents(as_viewer):
+    seed_sample_data()
+    page = as_(as_viewer).get("/").get_data(as_text=True)
+    assert "Outlet documents" in page and "Jukebox Diner" in page and "/outlets/1/matrix.pdf" in page
+    assert "Needs attention" not in page and "Recent changes" not in page and "New stock item" not in page
+
+
+def test_viewer_pdf_does_not_count_as_a_print(as_viewer, app, db, admin):
+    seed_sample_data()
+    from allergeneo import documents
+    from allergeneo.models import Outlet
+    outlet = db.session.get(Outlet, 1)
+    assert as_(as_viewer).get("/outlets/1/matrix.pdf").status_code == 200
+    assert documents.last_printed_ref(outlet) is None
+    assert not db.session.scalars(db.select(AuditEntry).where(AuditEntry.action == "print")).all()
+    admin_client = app.test_client()
+    as_(admin_client).post("/login", data={"email": "admin@example.com", "password": "correct horse battery"})
+    assert as_(admin_client).get("/outlets/1/matrix.pdf").status_code == 200
+    assert documents.last_printed_ref(outlet) is not None

@@ -45,7 +45,7 @@ def dashboard():
         .where(AuditEntry.entity_type.in_(list(_RECORD_ENDPOINTS) + ["Settings"]),
                AuditEntry.action.not_in(("login", "logout", "login_failed")))
         .order_by(AuditEntry.id.desc()).limit(8)))
-    return render_template("dashboard.html", counts=counts, attention=attention, recent=recent,
+    return render_template("dashboard.html", counts=counts, attention=attention, recent=recent, outlets=outlets,
                            record_url=record_url, local_time=documents.local_time)
 
 
