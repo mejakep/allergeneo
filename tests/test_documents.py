@@ -13,16 +13,19 @@ def test_sample_data_and_rollup(db):
     assert "Loaded" in seed_sample_data()
     assert "already exist" in seed_sample_data()
     from allergeneo.rollup import menu_item_profile
-    chippy = outlet(db, "Pier Chippy")
-    burger = next(m for m in chippy.menu_items if m.name == "Chicken burger")
-    p = menu_item_profile(burger, chippy)
-    assert "crustaceans" in [a.code for a in p.may_contain_list]  # shares Fryer 1 with scampi
+    chippy = outlet(db, "The Mariner")
+    fillets = next(m for m in chippy.menu_items if m.name == "Chicken mini fillets and chips")
+    p = menu_item_profile(fillets, chippy)
+    assert "crustaceans" in [a.code for a in p.may_contain_list]  # shares Fryer 2 with scampi
     assert "soya" in [a.code for a in p.contains_list]  # frying oil
+    diner = outlet(db, "Jukebox Diner")
+    gf_pizza = next(m for m in diner.menu_items if m.name == "Gluten-free margherita pizza")
+    assert "gluten" in [a.code for a in menu_item_profile(gf_pizza, diner).may_contain_list]  # shared oven
 
 
 def test_pdfs_render_and_are_logged(logged_in, db):
     seed_sample_data()
-    o = outlet(db, "Pier Chippy")
+    o = outlet(db, "The Mariner")
     for kind in ("ingredients", "matrix"):
         r = logged_in.get(f"/outlets/{o.id}/{kind}.pdf")
         assert r.status_code == 200 and r.data[:4] == b"%PDF"
@@ -33,7 +36,7 @@ def test_pdfs_render_and_are_logged(logged_in, db):
 def test_document_html_content(app, db):
     seed_sample_data()
     from allergeneo.documents import render_html
-    o = outlet(db, "Pier Chippy")
+    o = outlet(db, "The Mariner")
     with app.test_request_context():
         html, ref = render_html(o, "ingredients")
     assert "Scampi and chips" in html
@@ -47,14 +50,14 @@ def test_bulk_print_only_changed(logged_in, db):
     seed_sample_data()
     r = logged_in.post("/print", data={"only": "changed"})
     names = zipfile.ZipFile(io.BytesIO(r.data)).namelist()
-    assert len(names) == 8
+    assert len(names) == 18
     r = logged_in.post("/print", data={"only": "changed"}, follow_redirects=True)
     assert b"Nothing has changed" in r.data
     # Change the outlet statement for one outlet; only it needs reprinting.
-    o = outlet(db, "Burger Shack")
+    o = outlet(db, "Top Dogs")
     logged_in.post(f"/outlets/{o.id}/details", data={"name": o.name, "statement": "Ask staff."})
     r = logged_in.post("/print", data={"only": "changed"})
-    assert sorted(zipfile.ZipFile(io.BytesIO(r.data)).namelist()) == ["burger-shack-ingredients.pdf", "burger-shack-matrix.pdf"]
+    assert sorted(zipfile.ZipFile(io.BytesIO(r.data)).namelist()) == ["top-dogs-ingredients.pdf", "top-dogs-matrix.pdf"]
 
 
 def test_settings_and_keywords(logged_in, db):
@@ -71,11 +74,11 @@ def test_settings_and_keywords(logged_in, db):
 def test_ingredients_doc_puts_each_component_on_its_own_line(app, db):
     seed_sample_data()
     from allergeneo.documents import render_html
-    o = outlet(db, "Pier Chippy")
+    o = outlet(db, "The Mariner")
     with app.test_request_context():
         html, _ = render_html(o, "ingredients")
         matrix, _ = render_html(o, "matrix")
-    burger = html.split("Chicken burger", 1)[1].split('class="item"', 1)[0]
+    burger = html.split("Chicken mini fillets and chips", 1)[1].split('class="item"', 1)[0]
     assert burger.count('class="component"') >= 2
     assert "#c62828" in matrix and "#ffc94d" in matrix  # fixed key colours
 

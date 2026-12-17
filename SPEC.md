@@ -208,7 +208,7 @@ One Docker image, built by GitHub Actions and published to GitHub Container Regi
 **Repository hygiene (public repo)**
 
 - No secrets, real stock data or database files in git. Configuration comes from environment variables; an `.env.example` documents them.
-- A small set of made-up sample data for local development and tests.
+- Made-up sample data for local development, tests and demos: nine outlets at a seaside leisure park, with shared fryers, ovens and griddles that show the may-contain rules.
 
 **Deploying an update**
 
