@@ -184,3 +184,7 @@ def test_viewer_pdf_does_not_count_as_a_print(as_viewer, app, db, admin):
     as_(admin_client).post("/login", data={"email": "admin@example.com", "password": "correct horse battery"})
     assert as_(admin_client).get("/outlets/1/matrix.pdf").status_code == 200
     assert documents.last_printed_ref(outlet) is not None
+
+
+def test_viewer_dashboard_has_fsa_alerts_widget(as_viewer):
+    assert 'class="panel fsa-alerts"' in as_(as_viewer).get("/").get_data(as_text=True)

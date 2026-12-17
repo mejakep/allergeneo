@@ -125,6 +125,7 @@ Every screen is behind a login. View-only users see the stock, menu item, suppli
 - Quick actions: new stock item, new menu item, print documents. Counts link to their lists.
 - "Needs attention", showing only rows with something in them: outlets whose documents changed since last printed; stock items mentioning an allergen keyword that isn't tagged; stock items with no ingredients; stock not checked against the supplier spec for a year; outlets with nothing on the menu. Each links to a filtered list.
 - Recent changes (last 8, local time) linking to the records. No welcome text or other clutter.
+- "Latest FSA allergy alerts", for admins and viewers: the three newest Food Standards Agency allergy alerts (type AA), each with its date and allergens and linking to the alert on food.gov.uk. The browser fetches them straight from the FSA's public API (`data.food.gov.uk/food-alerts`), which allows any origin. The server never calls it and stores nothing. Results are cached in the browser session for 30 minutes. If the API can't be reached, the panel says so and the rest of the dashboard is unaffected.
 
 **Bulk printing**
 

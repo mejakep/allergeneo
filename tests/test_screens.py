@@ -217,3 +217,9 @@ def test_confirm_page_shows_the_new_values(logged_in, db):
     bun = stock_by_name(db, "Bun")
     assert [i.text for i in bun.ingredients] == ["Wheat flour"]  # nothing saved yet
     assert bun.notes is None
+
+
+def test_dashboard_has_fsa_alerts_widget(logged_in):
+    page = logged_in.get("/").get_data(as_text=True)
+    assert 'class="panel fsa-alerts"' in page and "fsa-alerts.js" in page
+    assert logged_in.get("/static/fsa-alerts.js").status_code == 200
