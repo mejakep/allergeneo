@@ -16,6 +16,11 @@
     <option value="">Any check date</option>
     {% for m in [3, 6, 12] %}<option value="{{ m }}" {{ 'selected' if stale == m }}>Not checked in {{ m }} months</option>{% endfor %}
   </select>
+  <select name="problems">
+    <option value="">Any status</option>
+    <option value="untagged" {{ 'selected' if problems == 'untagged' }}>Untagged allergen keywords</option>
+    <option value="empty" {{ 'selected' if problems == 'empty' }}>No ingredients</option>
+  </select>
   {{ show_filter(show) }}
   <button class="secondary">Filter</button>
 </form>

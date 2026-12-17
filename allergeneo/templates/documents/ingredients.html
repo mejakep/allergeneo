@@ -2,7 +2,8 @@
 {% block style %}
   .item { margin: 0 0 7px; page-break-inside: avoid; }
   .item .name { font-weight: normal; font-size: 10.5pt; color: {{ settings.brand_colour }}; text-transform: uppercase; letter-spacing: 0.3pt; }
-  .item .ing { margin: 1px 0; }
+  .item .ing { margin: 1px 0 2px; }
+  .item .component { margin: 0 0 1px 3mm; padding-left: 4mm; text-indent: -4mm; }
   .item .ing strong { font-weight: bold; }
   .item .al { margin: 0; }
   .item .al span { font-style: italic; color: #444; }
@@ -14,7 +15,7 @@
   {% for c, m, p, lines in items if m in menu_items %}
   <div class="item">
     <div class="name">{{ m.name }}</div>
-    <div class="ing">{{ ingredient_list(lines, phrases) }}</div>
+    <div class="ing">{{ component_lines(lines, phrases) }}</div>
     <p class="al"><span>Contains:</span> {{ p.contains_list | map(attribute='name') | join(', ') or 'None of the 14 allergens' }}</p>
     {% if p.may_contain_list %}<p class="al"><span>May contain:</span> {{ p.may_contain_list | map(attribute='name') | join(', ') }}</p>{% endif %}
   </div>

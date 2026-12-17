@@ -28,6 +28,14 @@ def local_now() -> datetime:
         return datetime.now()
 
 
+def local_time(utc: datetime) -> datetime:
+    """Convert a naive UTC timestamp (as stored) to local time."""
+    from datetime import timezone
+
+    now = local_now()
+    return utc.replace(tzinfo=timezone.utc).astimezone(now.tzinfo) if now.tzinfo else utc
+
+
 def outlet_document_data(outlet: Outlet) -> dict:
     from .outlets import grouped_menu
 
