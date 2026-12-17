@@ -49,6 +49,8 @@ def create_app(config_object=Config) -> Flask:
 
     for blueprint in (auth_bp, main_bp, stock.bp, menu.bp, outlets.bp, admin.bp, suppliers.bp, users.bp):
         app.register_blueprint(blueprint)
+    from .permissions import enforce_role
+    app.before_request(enforce_role)
     app.jinja_env.globals["render_ingredient"] = render_ingredient
 
     from .cli import register_cli
@@ -57,6 +59,12 @@ def create_app(config_object=Config) -> Flask:
     @app.context_processor
     def inject_globals():
         return {"app_version": app.config["APP_VERSION"]}
+
+    @app.errorhandler(403)
+    def forbidden(e):
+        return render_template("error.html", code=403,
+                               message="You have view-only access, so you can't change anything here. "
+                                       "Ask an admin if you need to."), 403
 
     @app.errorhandler(404)
     def not_found(e):

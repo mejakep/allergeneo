@@ -12,6 +12,16 @@
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Name <input name="name" value="{{ user.name or '' }}" autocomplete="off"></label>
   <label>Email <input type="email" name="email" value="{{ user.email }}" required autocomplete="off"></label>
+  {% if not is_new and user.id == current_user.id %}
+  <p><strong>Role:</strong> {{ user.role_label }} <span class="muted">(another admin has to change your role)</span></p>
+  {% else %}
+  <fieldset class="roles"><legend>Role</legend>
+    {% for value, label in roles.items() %}
+    <label class="check"><input type="radio" name="role" value="{{ value }}" {{ 'checked' if user.role == value }}> {{ label }}</label>
+    {% endfor %}
+    <p class="muted">Admins can change everything, including users and settings. View-only users can look up stock, menu items, suppliers and outlets and open outlet PDFs, but can't change anything.</p>
+  </fieldset>
+  {% endif %}
   {% if is_new %}
   <div class="grid2">
     <label>Password <input type="password" name="password" minlength="10" required autocomplete="new-password"></label>

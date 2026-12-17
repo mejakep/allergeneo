@@ -20,10 +20,12 @@
       <a href="{{ url_for('menu.index') }}">Menu items</a>
       <a href="{{ url_for('suppliers.index') }}">Suppliers</a>
       <a href="{{ url_for('outlets.index') }}">Outlets</a>
+      {% if current_user.is_admin %}
       <a href="{{ url_for('admin.print_all') }}">Print</a>
       <a href="{{ url_for('main.audit') }}">Audit log</a>
       <a href="{{ url_for('users.index') }}">Users</a>
       <a href="{{ url_for('admin.settings') }}">Settings</a>
+      {% endif %}
     </nav>
     <div class="account">
       <a href="{{ url_for('auth.change_password') }}">{{ current_user.display_name }}</a>

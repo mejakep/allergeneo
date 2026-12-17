@@ -79,6 +79,7 @@ def test_upgrade_keeps_every_row(migrating_app):
         "SELECT s.name, p.name FROM stock_items s LEFT JOIN suppliers p ON p.id = s.supplier_id"))
     assert links == {"Bun": "Bakers Ltd", "Rapeseed oil": "Oils Co", "Cheese": "Bakers Ltd", "Salt": None}
     assert c.execute("PRAGMA foreign_key_check").fetchall() == []
+    assert c.execute("SELECT email, role FROM users").fetchall() == [("a@example.com", "admin")]
     # And back down again without losing anything.
     downgrade(revision=INITIAL)
     assert _counts(path) == before

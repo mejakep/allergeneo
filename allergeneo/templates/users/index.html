@@ -6,19 +6,20 @@
   <h1>Users</h1>
   <a class="button primary" href="{{ url_for('users.new') }}">New user</a>
 </div>
-<p class="muted">Every user is an admin and can edit everything, including other users. Users are archived rather than deleted so the audit log keeps their name.</p>
+<p class="muted">Admins can edit everything, including other users. View-only users can look things up and open outlet PDFs but can't change anything. Users are archived rather than deleted so the audit log keeps their name.</p>
 <form class="filters" method="get">{{ show_filter(show) }} <button class="secondary">Show</button></form>
 <table class="list">
-  <thead><tr><th>Name</th><th>Email</th><th>Added</th><th></th></tr></thead>
+  <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Added</th><th></th></tr></thead>
   <tbody>
   {% for u in users %}
     <tr class="{{ 'archived' if u.archived }}">
       <td><a href="{{ url_for('users.edit', user_id=u.id) }}">{{ u.display_name }}</a>{% if u.id == current_user.id %} <span class="tag">You</span>{% endif %}</td>
       <td>{{ u.email }}</td>
+      <td>{{ u.role_label }}</td>
       <td>{{ u.created_at.strftime('%d %b %Y') }}</td>
       <td>{% if u.archived %}<span class="tag">Archived</span>{% endif %}</td>
     </tr>
-  {% else %}<tr><td colspan="4" class="muted">No users here.</td></tr>{% endfor %}
+  {% else %}<tr><td colspan="5" class="muted">No users here.</td></tr>{% endfor %}
   </tbody>
 </table>
 {% endblock %}

@@ -1,5 +1,5 @@
-"""User management. Every user is an admin; users are archived, never deleted,
-so the audit log keeps pointing at real people."""
+"""User management (admins only). Users are admins or view-only, and are
+archived, never deleted, so the audit log keeps pointing at real people."""
 from __future__ import annotations
 
 import re
@@ -9,7 +9,7 @@ from flask_login import current_user, login_required
 
 from .extensions import db
 from .helpers import get_or_404
-from .models import User
+from .models import ROLES, User
 
 bp = Blueprint("users", __name__, url_prefix="/users")
 bp.before_request(login_required(lambda: None))
@@ -29,8 +29,14 @@ def _apply_details(user: User, data) -> str | None:
     other = _find_by_email(email)
     if other is not None and other.id != user.id:
         return f"{email} already has an account{' (archived)' if other.archived else ''}."
+    role = data.get("role") or user.role
+    if role not in ROLES:
+        return "Choose a role."
+    if user.id is not None and user.id == current_user.id and role != user.role:
+        return "You can't change your own role. Ask another admin to do it."
     user.email = email
     user.name = (data.get("name") or "").strip() or None
+    user.role = role
     return None
 
 
@@ -56,7 +62,7 @@ def index():
 
 @bp.route("/new", methods=["GET", "POST"])
 def new():
-    user = User(email="", archived=False)
+    user = User(email="", archived=False, role="viewer")
     if request.method == "POST":
         error = _apply_details(user, request.form) or _password_error(request.form)
         if error:
@@ -67,7 +73,7 @@ def new():
             db.session.commit()
             flash(f"Added {user.display_name}. Give them their password so they can log in.", "success")
             return redirect(url_for("users.index"))
-    return render_template("users/form.html", user=user, is_new=True)
+    return render_template("users/form.html", user=user, is_new=True, roles=ROLES)
 
 
 @bp.route("/<int:user_id>", methods=["GET", "POST"])
@@ -82,7 +88,7 @@ def edit(user_id: int):
             db.session.commit()
             flash(f"Saved {user.display_name}.", "success")
             return redirect(url_for("users.edit", user_id=user.id))
-    return render_template("users/form.html", user=user, is_new=False)
+    return render_template("users/form.html", user=user, is_new=False, roles=ROLES)
 
 
 @bp.route("/<int:user_id>/password", methods=["POST"])
