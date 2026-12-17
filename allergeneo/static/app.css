@@ -129,6 +129,10 @@ table.recent td { padding: 5px 6px 5px 0; border-top: 1px solid var(--line); ver
 table.recent tr:first-child td { border-top: 0; }
 .page-head + .cards { margin-top: 10px; }
 
+/* Wraps a whole form's fields so view-only users get them disabled; adds no box of its own. */
+fieldset.bare { display: contents; }
+fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select { background: #f4f5f7; color: inherit; }
+
 /* ---- Small screens: usable on phones and tablets, not mobile-first ---- */
 img, input, select, textarea { max-width: 100%; }
 fieldset { min-width: 0; }

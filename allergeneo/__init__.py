@@ -1,5 +1,6 @@
 """Allergeneo: allergen and ingredient information for catering outlets."""
 from flask import Flask, render_template
+from flask_login import current_user
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
@@ -52,6 +53,8 @@ def create_app(config_object=Config) -> Flask:
     from .permissions import enforce_role
     app.before_request(enforce_role)
     app.jinja_env.globals["render_ingredient"] = render_ingredient
+    # A global, not a context variable, so imported macros can see it too.
+    app.jinja_env.globals["can_edit"] = lambda: current_user.is_authenticated and current_user.is_admin
 
     from .cli import register_cli
     register_cli(app)

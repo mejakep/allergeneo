@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-head">
   <h1>{{ 'New menu item' if is_new else item.name }}{% if item.archived %} <span class="tag">Archived</span>{% endif %}</h1>
-  {% if not is_new %}
+  {% if not is_new and can_edit() %}
   <div>
     <form method="post" action="{{ url_for('menu.duplicate', item_id=item.id) }}" class="inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secondary">Duplicate</button>
@@ -16,6 +16,7 @@
 <div class="layout">
 <form method="post" class="form main">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <fieldset class="bare"{{ " disabled" if not can_edit() }}>
   <div class="grid2">
     <label>Name <input name="name" value="{{ item.name or '' }}" required></label>
     <label>Category <input name="category" value="{{ item.category or '' }}" list="categories" placeholder="e.g. Burgers, Sides, Desserts"></label>
@@ -36,12 +37,13 @@
     {%- endmacro %}
     <ol class="components" id="components">
       {% for c in item.components %}{{ stock_row(c.stock_item_id, c.stock_item.name ~ (' (archived)' if c.stock_item.archived else ''), false) }}{% endfor %}
-      {{ stock_row(None, None, true) }}
+      {% if can_edit() %}{{ stock_row(None, None, true) }}{% endif %}
     </ol>
     <template id="row-template">{{ stock_row(None, None, true) }}</template>
-    <p class="hint">The greyed-out last row isn't included until you choose a stock item in it.</p>
+    {% if can_edit() %}<p class="hint">The greyed-out last row isn't included until you choose a stock item in it.</p>{% endif %}
   </fieldset>
-  <div><button class="primary">Save</button> <a href="{{ url_for('menu.index') }}">Back to menu items</a></div>
+  </fieldset>
+  <div>{% if can_edit() %}<button class="primary">Save</button> {% endif %}<a href="{{ url_for('menu.index') }}">Back to menu items</a></div>
 </form>
 
 {% if not is_new %}
@@ -63,7 +65,7 @@
     {% endfor %}
   </table>
   {% else %}<p class="muted">Not on any outlet's menu yet.</p>{% endif %}
-  <p><a href="{{ url_for('main.audit', entity='MenuItem', id=item.id) }}">History</a></p>
+  {% if can_edit() %}<p><a href="{{ url_for('main.audit', entity='MenuItem', id=item.id) }}">History</a></p>{% endif %}
 </aside>
 {% endif %}
 </div>

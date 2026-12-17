@@ -2,7 +2,7 @@
   {% for a in allergens %}<span class="badge badge-{{ kind }}" title="{{ a.name }}">{{ a.short_name }}</span>{% endfor %}
 {%- endmacro %}
 
-{% macro archive_buttons(obj, archive_url, restore_url) -%}
+{% macro archive_buttons(obj, archive_url, restore_url) -%}{% if can_edit() %}
   {% if obj.archived %}
     <form method="post" action="{{ restore_url }}" class="inline">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secondary">Restore</button>
@@ -12,7 +12,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="secondary danger">Archive</button>
     </form>
   {% endif %}
-{%- endmacro %}
+{% endif %}{%- endmacro %}
 
 {% macro show_filter(show) -%}
   <select name="show">

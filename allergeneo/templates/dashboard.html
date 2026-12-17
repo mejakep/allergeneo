@@ -3,17 +3,20 @@
 {% block content %}
 <div class="page-head">
   <h1>Dashboard</h1>
+  {% if can_edit() %}
   <div>
     <a class="button primary" href="{{ url_for('stock.new') }}">New stock item</a>
     <a class="button primary" href="{{ url_for('menu.new') }}">New menu item</a>
     <a class="button primary" href="{{ url_for('admin.print_all') }}">Print documents</a>
   </div>
+  {% endif %}
 </div>
 <div class="cards">
   <a class="card" href="{{ url_for('stock.index') }}"><div class="num">{{ counts.stock }}</div><div>Stock items</div></a>
   <a class="card" href="{{ url_for('menu.index') }}"><div class="num">{{ counts.menu }}</div><div>Menu items</div></a>
   <a class="card" href="{{ url_for('outlets.index') }}"><div class="num">{{ counts.outlets }}</div><div>Outlets</div></a>
 </div>
+{% if can_edit() %}
 <div class="grid2 dash">
   <section class="panel">
     <h2>Needs attention</h2>
@@ -35,4 +38,21 @@
     {% else %}<p class="muted">No changes yet.</p>{% endif %}
   </section>
 </div>
+{% else %}
+<section class="panel">
+  <h2>Outlet documents</h2>
+  <p class="muted">You have view-only access. Open an outlet to see its allergen matrix and ingredients, or open its documents here.</p>
+  <div class="scroll">
+  <table class="list">
+    <tbody>
+    {% for o in outlets %}
+      <tr><td><a href="{{ url_for('outlets.show', outlet_id=o.id) }}">{{ o.name }}</a>{% if o.site %} <span class="muted">{{ o.site }}</span>{% endif %}</td>
+        <td class="actions"><a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='matrix') }}" target="_blank">Matrix PDF</a>
+          <a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='ingredients') }}" target="_blank">Ingredients PDF</a></td></tr>
+    {% else %}<tr><td class="muted">No outlets yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

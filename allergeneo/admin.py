@@ -5,7 +5,7 @@ import re
 from datetime import datetime
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, send_file, url_for
-from flask_login import login_required
+from flask_login import current_user, login_required
 
 from . import documents
 from .extensions import db
@@ -93,8 +93,11 @@ def outlet_pdf(outlet_id: int, kind: str):
         abort(404)
     outlet = get_or_404(Outlet, outlet_id)
     pdf, ref = documents.render_pdf(outlet, kind)
-    documents.record_print(outlet, kind, ref)
-    db.session.commit()
+    if current_user.is_admin:
+        # A viewer looking at a PDF hasn't printed it for the outlet, so it
+        # mustn't clear "changed since last printed".
+        documents.record_print(outlet, kind, ref)
+        db.session.commit()
     import io
 
     return send_file(io.BytesIO(pdf), mimetype="application/pdf",
