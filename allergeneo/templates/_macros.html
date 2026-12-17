@@ -26,6 +26,10 @@
   {{ stock.name }}{% if stock.ingredients %} ({% for ing in stock.ingredients %}{{ render_ingredient(ing, phrases) }}{{ ', ' if not loop.last }}{% endfor %}){% endif %}
 {%- endmacro %}
 
+{% macro component_lines(lines, phrases) -%}
+  {% for line in lines %}<div class="component">{{ stock_ingredients(line.stock, phrases) }}{% for eq in line.cooked_in %}{% if eq.medium %}, {{ 'fried in' if eq.kind == 'fryer' else 'cooked in' }} {{ stock_ingredients(eq.medium, phrases) }}{% endif %}{% endfor %}</div>{% endfor %}
+{%- endmacro %}
+
 {% macro ingredient_list(lines, phrases) -%}
   {% for line in lines %}{{ stock_ingredients(line.stock, phrases) }}{% for eq in line.cooked_in %}{% if eq.medium %}, {{ 'fried in' if eq.kind == 'fryer' else 'cooked in' }} {{ stock_ingredients(eq.medium, phrases) }}{% endif %}{% endfor %}{{ '; ' if not loop.last else '.' }}{% endfor %}
 {%- endmacro %}

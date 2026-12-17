@@ -62,6 +62,7 @@ def index():
     show = request.args.get("show", "active")
     allergen_id = request.args.get("allergen", type=int)
     stale = request.args.get("stale", type=int)
+    problems = request.args.get("problems") or ""
     stmt = db.select(StockItem).order_by(StockItem.name)
     if show == "archived":
         stmt = stmt.where(StockItem.archived.is_(True))
@@ -75,10 +76,15 @@ def index():
         cutoff = date.today() - timedelta(days=30 * stale)
         stmt = stmt.where((StockItem.last_checked.is_(None)) | (StockItem.last_checked < cutoff))
     items = list(db.session.scalars(stmt))
+    if problems == "untagged":
+        keywords = keyword_pairs()
+        items = [s for s in items if untagged_warnings(s, keywords)]
+    elif problems == "empty":
+        items = [s for s in items if not s.ingredients]
     if allergen_id:
         items = [s for s in items if any(a.id == allergen_id for a in stock_contains(s))
                  or any(a.id == allergen_id for a in s.may_contain)]
-    return render_template("stock/index.html", items=items, q=q, show=show, stale=stale,
+    return render_template("stock/index.html", items=items, q=q, show=show, stale=stale, problems=problems,
                            allergen_id=allergen_id, allergens=all_allergens(), contains=stock_contains)
 
 

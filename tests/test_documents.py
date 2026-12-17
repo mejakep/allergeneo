@@ -66,3 +66,28 @@ def test_settings_and_keywords(logged_in, db):
     from allergeneo.models import AllergenKeyword
     assert db.session.scalar(db.select(AllergenKeyword).where(AllergenKeyword.phrase == "quark"))
     assert logged_in.get("/print").status_code == 200
+
+
+def test_ingredients_doc_puts_each_component_on_its_own_line(app, db):
+    seed_sample_data()
+    from allergeneo.documents import render_html
+    o = outlet(db, "Pier Chippy")
+    with app.test_request_context():
+        html, _ = render_html(o, "ingredients")
+        matrix, _ = render_html(o, "matrix")
+    burger = html.split("Chicken burger", 1)[1].split('class="item"', 1)[0]
+    assert burger.count('class="component"') >= 2
+    assert "#c62828" in matrix and "#ffc94d" in matrix  # fixed key colours
+
+
+def test_dashboard_needs_attention_and_recent(logged_in, db):
+    seed_sample_data()
+    from allergeneo.models import StockItem
+    db.session.add(StockItem(name="Mystery sauce"))  # no ingredients
+    db.session.commit()
+    page = logged_in.get("/").get_data(as_text=True)
+    assert "Needs attention" in page
+    assert "with documents that changed since last printed" in page  # never printed
+    assert "1</strong> stock item with no ingredients" in page
+    assert "Mystery sauce" in page  # recent changes
+    assert "Mystery sauce" in logged_in.get("/stock/?problems=empty").get_data(as_text=True)

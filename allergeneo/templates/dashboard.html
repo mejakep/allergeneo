@@ -1,10 +1,38 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1>Dashboard</h1>
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <div>
+    <a class="button primary" href="{{ url_for('stock.new') }}">New stock item</a>
+    <a class="button primary" href="{{ url_for('menu.new') }}">New menu item</a>
+    <a class="button primary" href="{{ url_for('admin.print_all') }}">Print documents</a>
+  </div>
+</div>
 <div class="cards">
-  <div class="card"><div class="num">{{ counts.stock }}</div><div>Stock items</div></div>
-  <div class="card"><div class="num">{{ counts.menu }}</div><div>Menu items</div></div>
-  <div class="card"><div class="num">{{ counts.outlets }}</div><div>Outlets</div></div>
+  <a class="card" href="{{ url_for('stock.index') }}"><div class="num">{{ counts.stock }}</div><div>Stock items</div></a>
+  <a class="card" href="{{ url_for('menu.index') }}"><div class="num">{{ counts.menu }}</div><div>Menu items</div></a>
+  <a class="card" href="{{ url_for('outlets.index') }}"><div class="num">{{ counts.outlets }}</div><div>Outlets</div></a>
+</div>
+<div class="grid2 dash">
+  <section class="panel">
+    <h2>Needs attention</h2>
+    {% if attention %}
+    <ul class="attention">{% for n, text, link in attention %}<li><a href="{{ link }}"><strong>{{ n }}</strong> {{ text }}</a></li>{% endfor %}</ul>
+    {% else %}<p class="muted">Nothing needs attention.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <h2>Recent changes</h2>
+    {% if recent %}
+    <table class="recent">
+      {% for e in recent %}<tr>
+        <td class="nowrap muted">{{ local_time(e.timestamp).strftime('%d %b %H:%M') }}</td>
+        <td><a href="{{ record_url(e) }}">{{ e.summary or e.entity_type }}</a> <span class="muted">{{ e.action }}</span></td>
+        <td class="muted">{{ (e.user_email or 'system').split('@')[0] }}</td>
+      </tr>{% endfor %}
+    </table>
+    <p><a href="{{ url_for('main.audit') }}">Full audit log</a></p>
+    {% else %}<p class="muted">No changes yet.</p>{% endif %}
+  </section>
 </div>
 {% endblock %}

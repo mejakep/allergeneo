@@ -4,18 +4,18 @@
   thead { display: table-header-group; }
   tr { page-break-inside: avoid; }
   th, td { border: 1px solid #777; padding: 2px 3px; }
-  th.item { width: 30%; text-align: left; vertical-align: bottom; }
-  th.al { height: 30mm; vertical-align: bottom; padding: 0; }
-  th.al div { transform: rotate(-90deg); transform-origin: left bottom; white-space: nowrap; width: 0; margin-left: 60%; font-size: 8pt; }
+  th.item { width: 30%; text-align: left; vertical-align: bottom; padding-bottom: 2.2mm; }
+  th.al { height: 32mm; vertical-align: bottom; padding: 0 0 2.2mm; }
+  th.al div { transform: rotate(-90deg); transform-origin: left bottom; white-space: nowrap; width: 0; margin-left: 62%; font-size: 8pt; line-height: 1; }
   td { text-align: center; font-size: 11pt; height: 6mm; }
   td.name { text-align: left; font-size: 9pt; }
-  td.contains { background: #222; color: #fff; }
-  td.may_contain { background: #ddd; }
+  td.contains { background: #c62828; color: #fff; }
+  td.may_contain { background: #ffc94d; color: #4a3500; }
   tr.cat td { background: #eee; font-weight: bold; text-align: left; font-size: 9pt; }
   .key { margin-top: 6px; font-size: 8.5pt; }
   .key span { display: inline-block; width: 6mm; text-align: center; border: 1px solid #777; margin: 0 3px 0 10px; }
-  .key .c { background: #222; color: #fff; }
-  .key .m { background: #ddd; }
+  .key .c { background: #c62828; color: #fff; }
+  .key .m { background: #ffc94d; color: #4a3500; }
 {% endblock %}
 {% block body %}
 <table>

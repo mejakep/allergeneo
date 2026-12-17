@@ -34,7 +34,7 @@
     </tbody>
   </table>
   </div>
-  <p class="hint">&#10004; contains &nbsp; &#9651; may contain. Hover a mark to see why.</p>
+  <p class="hint"><span class="key-mark contains">&#10004;</span> contains &nbsp; <span class="key-mark may_contain">&#9651;</span> may contain. Hover a mark to see why.</p>
   <details><summary>Ingredients</summary>
     {% for category, items in menu %}<h3>{{ category }}</h3>
       {% for m in items %}<p><strong>{{ m.name }}</strong>: {{ ingredient_list(lines[m.id], phrases) }}</p>{% endfor %}
