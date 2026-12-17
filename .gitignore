@@ -11,3 +11,6 @@ instance/
 dist/
 build/
 *.egg-info/
+
+# Machine-specific Claude Code notes (deployment details stay out of this public repo)
+CLAUDE.local.md

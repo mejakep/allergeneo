@@ -1,12 +1,12 @@
 # Allergeneo product spec
 
-Draft v0.3 · 16 December 2026
+v1.0 · 17 December 2026 · Describes what v1.0.0 does. Update it alongside any change in behaviour.
 
 ## Overview
 
 Allergeneo is an internal web app that keeps allergen and ingredient information correct across 20 to 30 catering outlets at a seaside theme park and other seaside attractions. Ingredients are entered once, on the stock item, and every menu item, outlet menu and printed document that uses that stock item updates automatically.
 
-**Users.** One admin role for v1. The admin creates, edits and prints everything. There are no outlet-level logins yet.
+**Users.** One role for v1: every user is an admin who creates, edits and prints everything, including managing other users. There are no outlet-level logins yet.
 
 **In scope for v1**
 
@@ -15,7 +15,11 @@ Allergeneo is an internal web app that keeps allergen and ingredient information
 - Outlets, each with its own menu drawn from a shared pool of menu items
 - Shared cooking equipment (fryers, steamers, ovens) that adds allergens from the cooking oil and from shared use
 - Printable per-outlet documents: a full menu ingredients document and an allergen matrix of the 14 allergens, carrying company branding, a company-wide allergen statement and an optional outlet statement
+- Supplier records shared by stock items
+- User accounts, all admins, archived rather than deleted
+- A dashboard of things needing attention and recent changes
 - A full audit log of every change
+- Usable on phones and tablets (not mobile-first)
 - Changes cascade: editing a stock item updates every menu item and outlet document that uses it
 - Sized for hundreds of stock items and tens of menu items per outlet
 
@@ -40,11 +44,13 @@ Stock items ──> Menu items ──> Outlet menus ──> Printed documents
 | --- | --- | --- |
 | Allergen | name, display order | The 14 UK regulated allergens, seeded and fixed. They are the matrix columns. |
 | Allergen keyword | word or phrase, allergen | Dictionary used to spot allergen ingredients in supplier lists, for example “whey” to Milk, “semolina” to Cereals containing gluten, “tahini” to Sesame. Seeded with a starter list, editable by the admin. |
-| Stock item | name, supplier, supplier product code, ingredients (ordered), may contain (allergens), last checked date, notes, archived flag | Holds the full supplier ingredient list. Each ingredient can be tagged with one or more allergens; tagged ingredients print in bold and make up the stock item’s “contains”. |
+| Supplier | name (unique, required), address, email, phone, website | Picked on the stock item form from a search list, or added there in a pop-up. |
+| Stock item | name, supplier (record), supplier product code, ingredients (ordered), may contain (allergens), last checked date, notes, archived flag | Holds the full supplier ingredient list. Each ingredient can be tagged with one or more allergens; tagged ingredients print in bold and make up the stock item’s “contains”. |
 | Menu item | name, category, description, stock items (one or more), archived flag | No quantities, no sub-recipes. Order of stock items is kept for the combined ingredient list. |
 | Outlet | name, site, notes, outlet allergen statement (optional), menu items, archived flag | An outlet’s menu is a list of shared menu items. A menu item can sit on any number of outlets. |
 | Cooking equipment | outlet, name, type (fryer, steamer, oven), cooking medium (a stock item, optional), stock items cooked in it | See Shared cooking equipment. |
 | Settings | company name, logo, brand colour, company allergen statement | One set for the whole company. |
+| User | email (unique), name, password hash, archived flag | Every user is an admin. Archived users cannot log in. |
 | Audit entry | timestamp, user, action, entity type, entity id, before, after | One row per change. See Audit log. |
 
 **Derived values (never stored, always computed)**
@@ -55,7 +61,7 @@ Stock items ──> Menu items ──> Outlet menus ──> Printed documents
 - A menu item’s combined ingredient list is each stock item’s name followed by its ingredients in brackets, in the order set on the menu item, with allergen ingredients in bold, and, at an outlet, the cooking medium after any stock item cooked in equipment that has one.
 - An outlet’s documents are built from its current menu and equipment at the moment of printing.
 
-**Deleting.** Stock items, menu items and outlets are archived, not deleted, so the audit log and past documents still make sense. A stock item in use by a live menu item cannot be archived until it is removed from those menu items; the app lists which ones.
+**Deleting.** Stock items, menu items, outlets and users are archived, not deleted, so the audit log and past documents still make sense. A stock item in use by a live menu item cannot be archived until it is removed from those menu items; the app lists which ones.
 
 ## Shared cooking equipment
 
@@ -82,41 +88,66 @@ Every screen is behind the admin login. Lists are searchable and filterable by n
 
 - List, create, edit, archive and restore stock items.
 - Edit form: name, supplier, product code, ingredients, may-contain ticks for the 14 allergens, last checked date and notes.
+- Supplier is a search-select over supplier records, with "Add new supplier" opening a pop-up that creates one without leaving the form.
+- "Last checked" defaults to today on every save; the previous date is shown as a hint.
 - Paste the supplier’s full ingredient list. The app splits it into ingredients (keeping bracketed sub-ingredients together) and pre-tags allergen ingredients using the keyword dictionary. The admin confirms or corrects each tag.
 - Tagged ingredients print in bold, and their allergens become the stock item’s “contains” automatically. Words that match a keyword but were left untagged are flagged for review.
+- Tag grid: one row per ingredient with editable wording and a tick per allergen. Editing wording in the grid updates the text box. Typing in the text box locks the grid's wording until saved (the text box wins), and ticks are kept for ingredients whose wording is unchanged, including reworded ingredients that contain commas.
+- No special rule for fully refined soya oil: it is tagged by the keyword dictionary like anything else and can be untagged by hand. "Soyabean" is deliberately not a keyword until a rule is decided.
 - “Where used” panel: every menu item, outlet and piece of equipment that uses this stock item.
-- Saving shows an impact summary before it commits, for example “This change affects 6 menu items across 14 outlets”.
+- Saving a stock item used by live menu items shows an impact summary before it commits, for example “This change affects 6 menu items across 14 outlets”. The form below the summary shows the values just entered, and either Save button confirms.
 - “Last checked” date with a filter for stock items not checked in the last N months, so supplier spec reviews do not slip.
 
 **Menu items**
 
 - List, create, edit, archive and restore menu items.
-- Pick stock items from a searchable list and set their order.
-- Live preview of the combined ingredient list and the allergen row (contains / may contain) as stock items are added.
+- Pick stock items with a search-select per row; a greyed spare row is always ready for the next one, and rows can be removed.
+- The edit page shows the combined ingredient list, base allergens and a per-outlet breakdown (updated on save).
 - Duplicate a menu item to make a variant quickly.
 - “Where used” panel listing outlets.
 
 **Outlets**
 
 - List, create, edit, archive and restore outlets.
-- Add menu items to an outlet’s menu from the shared pool, or copy the whole menu from another outlet as a starting point.
+- The outlet's menu is a list grouped by category, each row with its allergens, an Edit link and Remove. Items are added with a search-select; the whole menu or equipment list can be copied from another outlet.
+- The outlet page also shows the live allergen matrix; hovering a mark explains it.
 - Manage the outlet’s bulk cooking equipment, its cooking medium and the stock items cooked in each.
 - Optional outlet allergen statement, printed under the company statement.
 - Group menu items by category on the outlet’s documents.
 - Buttons to generate the outlet’s ingredients document and allergen matrix.
 
+**Suppliers**
+
+- List with search, create and edit suppliers; each shows the stock items it supplies.
+
+**Dashboard**
+
+- Quick actions: new stock item, new menu item, print documents. Counts link to their lists.
+- "Needs attention", showing only rows with something in them: outlets whose documents changed since last printed; stock items mentioning an allergen keyword that isn't tagged; stock items with no ingredients; stock not checked against the supplier spec for a year; outlets with nothing on the menu. Each links to a filtered list.
+- Recent changes (last 8, local time) linking to the records. No welcome text or other clutter.
+
 **Bulk printing**
 
 - One button that generates every outlet’s documents as a single ZIP of PDFs, for reprinting after a supplier change.
-- A “changed since” filter: generate only the outlets whose documents changed since a chosen date.
+- "Only changed since last print": each outlet's documents carry a content reference (a fingerprint of everything they show). The print page compares it with the reference last printed and offers a ZIP of only the outlets that changed.
+
+**Users**
+
+- List (active / archived / all), create (name, email, initial password of at least 10 characters), edit name and email, set a new password, archive and restore.
+- Archived users cannot log in and are signed out on their next request. You cannot archive yourself.
+- Each user links to changes made to them and changes made by them.
 
 **Admin**
 
-- Log in and out; change password.
+- Log in and out; change your own password.
 - Settings: company name, logo upload, brand colour and the company-wide allergen statement (seeded with a sample). Changes apply to every outlet’s next printout.
 - Allergen keyword dictionary editor.
-- First admin account created from the `.env` file on first start.
+- First admin account created from the `.env` file on first start. `flask create-admin` creates a user or resets a password (restoring an archived account), as the way back in if nobody can log in.
 - A seed command loads made-up sample data (suppliers, stock items, menu items, outlets, fryers) for development and demos.
+
+**Phones and tablets**
+
+- Not mobile-first, but nothing should be janky. Below 1080px the nav collapses behind a Menu button; sidebars and form grids stack; wide tables (lists, audit, matrix, tag grid) scroll sideways inside the page rather than widening it; form fields are 16px so iOS doesn't zoom on focus.
 
 ## Printed documents
 
@@ -126,18 +157,18 @@ Each outlet gets two A4 PDFs, generated on demand from live data. Both carry the
 
 - Header with company logo, name and brand colour, and the outlet name.
 - One entry per menu item, grouped by category.
-- Each entry: menu item name, combined ingredient list with allergen ingredients in bold (including “Cooked in: …” where relevant), then a line “Contains: …” and a separate line “May contain: …”.
+- Each entry: menu item name (in the brand colour, not bold), then each stock component on its own indented line with its ingredients in brackets (hanging indent when it wraps), so staff can point at one component. Only allergen ingredients are bold. A cooked stock item is followed by "fried in …" or "cooked in …" and the medium's ingredients. Then a line “Contains: …” and a separate line “May contain: …”.
 - The company allergen statement, followed by the outlet statement when one is set.
 
 **Allergen matrix (landscape)**
 
 - Rows are the outlet’s menu items, grouped by category. Columns are the 14 allergens.
-- Each cell is one of three states, distinguished by both symbol and shade so they still read on a black-and-white printer:
+- Each cell is one of three states, distinguished by both symbol and colour so they still read on a black-and-white printer and for colour-blind readers. The colours are fixed and do not follow the company brand colour. The same colours are used on screen.
 
-| State | Mark | Shade |
+| State | Mark | Colour |
 | --- | --- | --- |
-| Contains | ✔ tick | Dark fill |
-| May contain | △ triangle | Light fill |
+| Contains | ✔ tick (white) | Red fill (#c62828) |
+| May contain | △ triangle (dark) | Amber fill (#ffc94d) |
 | Neither | Blank | None |
 
 - A key explaining the marks on every page; header row repeats on each page.
@@ -151,6 +182,7 @@ Every create, edit, archive, restore and menu change is recorded in the same dat
 
 - Each entry stores who, when, what kind of record, which record, the action, and the before and after values of the changed fields.
 - Log in, log out and failed log-in attempts are recorded too.
+- User changes are logged; password changes show as "password: (changed)" and hashes are never written to the log.
 - Every PDF generation is recorded with its outlet and document reference, so you can tell which version was printed when.
 - Log screen: filter by date range, record type, record and action. Each record’s edit page links to its own history.
 - The log is append-only in the app: no screen edits or deletes entries.
@@ -163,15 +195,15 @@ One Docker image, built by GitHub Actions and published to GitHub Container Regi
 | Layer | Choice | Why |
 | --- | --- | --- |
 | Language and framework | Python, Flask | Small, familiar, full control over screens |
-| App server | gunicorn | Standard production server for Flask |
+| App server | gunicorn, threaded workers (2 × 32 threads by default) | Browsers hold idle keep-alive connections; threads stop those blocking real requests |
 | Database | SQLite in WAL mode on a Docker volume | One admin, light load; WAL lets gunicorn workers read while one writes |
 | ORM and migrations | SQLAlchemy, Alembic (via Flask-Migrate) | Schema upgrades run safely on start-up against the existing volume; keeps a later move to Postgres open |
-| Pages | Jinja templates, htmx for live previews | No JavaScript build step; one container |
+| Pages | Jinja templates, plain CSS and a little vanilla JavaScript (`static/combo.js` search-select) | No JavaScript build step; one container |
 | Auth | Flask-Login, hashed password, CSRF protection | Single admin role, room for more roles later |
 | PDFs | WeasyPrint | Documents designed in HTML and CSS |
-| HTTPS | Optional: the homelab’s existing reverse proxy, or Caddy | Automatic certificates; the app itself speaks plain HTTP inside the network |
-| Backups | Nightly SQLite backup to a second volume, optionally Litestream to cloud storage | The database is the only copy of the allergen data |
-| CI/CD | GitHub Actions: tests, then build and push image tagged with version and `latest` | Deploy anywhere that runs Docker |
+| HTTPS | Optional: an existing reverse proxy, or Caddy | Automatic certificates; the app itself speaks plain HTTP inside the network |
+| Backups | SQLite backup before every start (before migrations) and nightly, into `DATA_PATH/backups`, kept for `BACKUP_KEEP_DAYS` | The database is the only copy of the allergen data |
+| CI/CD | GitHub Actions: tests on every push and PR, then build and push the image | Deploy anywhere that runs Docker |
 
 **Repository hygiene (public repo)**
 
@@ -182,7 +214,7 @@ One Docker image, built by GitHub Actions and published to GitHub Container Regi
 
 1. Every push to `main`: Actions runs the tests and publishes `ghcr.io/mejakep/allergeneo:dev` and `:dev-<short commit>`.
 2. Every release tag such as `v1.2.0`: Actions publishes `:1.2.0`, `:1.2` and `:latest`, and attaches `docker-compose.yml` and `example.env` to the GitHub release.
-3. First deployment (homelab Ubuntu VM with Portainer): download both files, fill in `example.env`, rename it `.env`, and start it as a Portainer stack or with `docker compose up -d`.
+3. First deployment (for example a VM running Portainer): download both files, fill in `example.env`, rename it `.env`, and start it as a Portainer stack or with `docker compose up -d`.
 4. Upgrading or switching between dev builds and releases: change `ALLERGENEO_VERSION` in `.env` and redeploy. The app backs up the database, then runs migrations on start-up.
 
 | Variable | Example | Purpose |
@@ -194,12 +226,16 @@ One Docker image, built by GitHub Actions and published to GitHub Container Regi
 | TZ | Europe/London | Times on documents and in the audit log |
 | DATA\_PATH | ./data | Host folder for the database, logo and backups |
 | BACKUP\_KEEP\_DAYS | 14 | How many nightly backups to keep |
+| BACKUP\_HOUR | 3 | Local hour of the nightly backup |
+| GUNICORN\_WORKERS, GUNICORN\_THREADS, GUNICORN\_TIMEOUT | 2, 32, 300 | App server tuning; the defaults suit this scale |
 
 **Testing**
 
-- Unit tests for allergen roll-up (contains beats may contain, sub-types, archived items).
+- Unit tests for allergen roll-up (contains beats may contain, equipment effects, archived items), ingredient splitting and keyword matching.
+- Screen tests through the Flask test client, including the audit log and users.
 - Tests that render each PDF from sample data.
-- pytest, run in CI on every push.
+- Migration tests that upgrade a populated database from the first revision and check no rows are lost.
+- pytest, run in CI on every push and PR.
 
 ## Future ideas
 
@@ -213,4 +249,5 @@ These are out of scope for v1, but the data model is shaped so none of them need
 
 ## Open questions
 
-None open as of this draft. Spreadsheet import of existing data is deferred to after launch (see Future ideas).
+- A rule for fully refined soya oil (currently none; tag by hand).
+- Spreadsheet import of existing data is deferred to after launch (see Future ideas).
