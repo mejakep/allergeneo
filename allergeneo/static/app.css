@@ -128,3 +128,55 @@ table.recent { width: 100%; border-collapse: collapse; }
 table.recent td { padding: 5px 6px 5px 0; border-top: 1px solid var(--line); vertical-align: top; }
 table.recent tr:first-child td { border-top: 0; }
 .page-head + .cards { margin-top: 10px; }
+
+/* ---- Small screens: usable on phones and tablets, not mobile-first ---- */
+img, input, select, textarea { max-width: 100%; }
+fieldset { min-width: 0; }
+.menu-toggle { display: none; }
+.layout > *, .grid2 > *, .grid3 > * { min-width: 0; }
+
+@media (max-width: 1080px) {
+  /* Collapse the nav behind a Menu button. */
+  .topbar { flex-wrap: wrap; gap: 0 12px; padding: 8px 16px; }
+  .brand { flex: 1; padding: 6px 0; }
+  .menu-toggle { display: inline-flex; gap: 6px; align-items: center; background: transparent; color: #fff;
+                 border: 1px solid rgba(255,255,255,.5); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+  .topbar nav, .topbar .account { display: none; flex-basis: 100%; }
+  body.nav-open .topbar nav { display: flex; flex-direction: column; gap: 0; padding: 6px 0; }
+  body.nav-open .topbar nav a { padding: 10px 2px; border-top: 1px solid rgba(255,255,255,.15); }
+  body.nav-open .topbar .account { display: flex; justify-content: space-between; padding: 10px 2px 8px;
+                                   border-top: 1px solid rgba(255,255,255,.3); }
+}
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .grid2.dash { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 640px) {
+  body { font-size: 15px; }
+  .container { margin: 16px auto; padding: 0 14px; }
+  h1 { font-size: 24px; }
+  /* 16px stops iOS zooming into fields on focus. */
+  input, select, textarea { font-size: 16px; }
+  .grid2, .grid3 { grid-template-columns: minmax(0, 1fr); }
+  .page-head { flex-wrap: wrap; align-items: flex-start; margin-bottom: 8px; }
+  .page-head > div, .page-head > form { display: flex; flex-wrap: wrap; gap: 6px; }
+  .page-head a.button { margin-left: 0; }
+  .cards { gap: 8px; }
+  .card { flex: 1; min-width: 0; padding: 10px 12px; }
+  .card .num { font-size: 22px; }
+  .filters > * { flex: 1 1 140px; }
+  .filters button, .filters a { flex: 0 0 auto; }
+  /* Wide tables scroll sideways inside the page instead of stretching it. */
+  table.list, table.audit { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table.list th, table.list td { padding: 8px; }
+  table.tag-grid td:first-child, table.matrix td:first-child { min-width: 150px; }
+  table.tag-grid input.ing-text { min-width: 160px; }
+  .add-item .combo, .menu-filter, ol.components select { min-width: 0; width: 100%; }
+  .inline-form > * { flex: 1 1 auto; }
+  .menu-list td.actions { white-space: normal; }
+  nav.tabs { flex-wrap: wrap; gap: 6px 14px; }
+  dialog form.form { padding: 16px; }
+  .narrow { margin: 24px auto; }
+}
