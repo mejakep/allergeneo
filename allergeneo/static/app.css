@@ -121,6 +121,11 @@ a.card:hover { border-color: var(--brand); }
 .dash { margin-top: 20px; align-items: start; }
 .panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 4px 18px 10px; }
 .panel h2 { font-size: 17px; }
+.cards + .panel, .dash + .panel, .panel + .panel { margin-top: 20px; }
+ul.fsa-list { list-style: none; padding: 0; margin: 0; }
+ul.fsa-list li { padding: 6px 0; border-top: 1px solid var(--line); }
+ul.fsa-list li:first-child { border-top: 0; }
+p.small { font-size: 13px; }
 ul.attention { list-style: none; padding: 0; margin: 0 0 8px; }
 ul.attention li { padding: 6px 0; border-top: 1px solid var(--line); }
 ul.attention li:first-child { border-top: 0; }

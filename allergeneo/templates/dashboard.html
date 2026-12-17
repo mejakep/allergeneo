@@ -55,4 +55,13 @@
   </div>
 </section>
 {% endif %}
+<section class="panel fsa-alerts" data-limit="3" aria-live="polite">
+  <h2>Latest FSA allergy alerts</h2>
+  <p class="fsa-status muted">Loading alerts from the Food Standards Agency…</p>
+  <ul class="fsa-list"></ul>
+  <p class="muted small">Undeclared allergens in products sold in the UK. Check whether any affect your stock.
+    <a href="https://alerts.food.gov.uk/news-alerts" target="_blank" rel="noopener noreferrer">All alerts on food.gov.uk</a></p>
+</section>
 {% endblock %}
+
+{% block scripts %}<script src="{{ url_for('static', filename='fsa-alerts.js') }}" defer></script>{% endblock %}
