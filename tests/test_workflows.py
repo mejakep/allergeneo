@@ -122,3 +122,52 @@ def test_menu_save_says_what_changed(logged_in, db):
     r = logged_in.post(f"/menu/{item.id}", data={"name": "Burger", "component": [str(bun.id), str(cheese.id)]},
                        follow_redirects=True)
     assert "Saved Burger. It now contains Milk." in r.get_data(as_text=True)
+
+
+# ---- Phase 2: finding things ----
+
+def test_search_finds_every_kind(logged_in, db):
+    from allergeneo.models import Supplier
+    bun, _, _ = burger_at_diner(logged_in, db)
+    bun.supplier = Supplier(name="Bakery Bros")
+    bun.product_code = "BB-77"
+    db.session.commit()
+    page = logged_in.get("/search?q=bur").get_data(as_text=True)
+    assert "Menu items" in page and "Burger" in page
+    page = logged_in.get("/search?q=bb-77").get_data(as_text=True)
+    assert f'/stock/{bun.id}"' in page  # by product code
+    page = logged_in.get("/search?q=bakery").get_data(as_text=True)
+    assert "Suppliers" in page and "Stock items" in page  # the supplier, and stock by supplier
+    assert "Nothing matches" in logged_in.get("/search?q=zzz").get_data(as_text=True)
+
+
+def test_search_suggestions_json(logged_in, db):
+    burger_at_diner(logged_in, db)
+    data = logged_in.get("/search?format=json&q=din").get_json()
+    assert data == [{"kind": "Outlets", "rows": [{"label": "Diner", "hint": "", "url": data[0]["rows"][0]["url"]}]}]
+    assert logged_in.get("/search?format=json&q=d").get_json() == []  # too short
+
+
+def test_search_skips_archived(logged_in, db):
+    bun, _, _ = burger_at_diner(logged_in, db)
+    logged_in.post("/stock/new", data={"name": "Old bun", "ingredients_text": "Flour"})
+    stock_by_name(db, "Old bun").archived = True
+    db.session.commit()
+    page = logged_in.get("/search?q=bun").get_data(as_text=True).split("<h1>Search</h1>", 1)[1]
+    assert f'/stock/{bun.id}"' in page and "Old bun" not in page
+
+
+def test_dashboard_is_task_led(logged_in, db):
+    burger_at_diner(logged_in, db)
+    page = logged_in.get("/").get_data(as_text=True)
+    for text in ("A product or its ingredients changed", "An outlet's menu changed", "Reprint documents",
+                 "Print changed outlets", 'id="stock-options"', 'id="outlet-options"'):
+        assert text in page, text
+
+
+def test_nav_groups_admin_pages(logged_in):
+    nav = logged_in.get("/").get_data(as_text=True).split("</nav>")[0]
+    menu = nav.split('class="nav-more"', 1)[1]
+    for url in ("/audit", "/users/", "/settings", "/keywords"):
+        assert url in menu
+    assert 'class="site-search"' in nav

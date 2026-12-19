@@ -118,10 +118,9 @@ dialog input, dialog textarea { width: 100%; }
 .key-mark.may_contain { background: #ffc94d; color: #4a3500; }
 a.card { color: inherit; text-decoration: none; }
 a.card:hover { border-color: var(--brand); }
-.dash { margin-top: 20px; align-items: start; }
+.dash { align-items: start; }
 .panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 4px 18px 10px; }
 .panel h2 { font-size: 17px; }
-.cards + .panel, .dash + .panel, .panel + .panel { margin-top: 20px; }
 ul.fsa-list { list-style: none; padding: 0; margin: 0; }
 ul.fsa-list li { padding: 6px 0; border-top: 1px solid var(--line); }
 ul.fsa-list li:first-child { border-top: 0; }
@@ -156,6 +155,36 @@ ul.outlet-status li { display: flex; justify-content: space-between; align-items
 ul.outlet-status li:first-child { border-top: 0; }
 ul.outlet-status .actions { display: flex; gap: 12px; align-items: center; }
 
+/* Top-bar search and the Admin menu. */
+.site-search { position: relative; margin: 0; }
+.site-search input { width: 220px; padding: 6px 10px; border: 0; border-radius: 6px; background: rgba(255,255,255,.95); color: var(--ink); }
+.site-search .search-list { left: auto; right: 0; width: min(420px, 92vw); color: var(--ink); }
+.search-list li.search-kind { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px 10px 2px; cursor: default; }
+.search-list li.search-kind:hover { background: none; }
+.search-list li.search-row { padding: 0; }
+.search-list li.search-row a { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; color: var(--ink); text-decoration: none; flex: 1; }
+ul.results { list-style: none; padding: 0; margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+ul.results li { padding: 8px 14px; border-top: 1px solid var(--line); }
+ul.results li:first-child { border-top: 0; }
+details.nav-more { position: relative; }
+details.nav-more summary { cursor: pointer; list-style: none; }
+details.nav-more summary::-webkit-details-marker { display: none; }
+details.nav-more summary::after { content: " \25BE"; font-size: 12px; }
+details.nav-more .nav-menu { position: absolute; z-index: 30; top: calc(100% + 10px); left: -12px; min-width: 190px; background: var(--brand); border-radius: 0 0 8px 8px; padding: 4px 0; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+details.nav-more .nav-menu a { display: block; padding: 8px 14px; }
+details.nav-more .nav-menu a:hover { background: rgba(255,255,255,.12); }
+
+/* Dashboard */
+.dash-stack { display: grid; gap: 20px; }
+.dash-stack > h1 { margin: 0; }
+.dash-stack section { margin: 0; }
+.tasks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.task { background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--brand); border-radius: 8px; padding: 4px 18px 8px; display: flex; flex-direction: column; gap: 8px; }
+.task h2 { margin: 12px 0 0; font-size: 17px; }
+.task p { margin: 0; }
+.task form { margin: 0; }
+.viewer-docs { margin-top: 12px; }
+
 /* ---- Small screens: usable on phones and tablets, not mobile-first ---- */
 img, input, select, textarea { max-width: 100%; }
 fieldset { min-width: 0; }
@@ -163,9 +192,17 @@ fieldset { min-width: 0; }
 .layout > *, .grid2 > *, .grid3 > * { min-width: 0; }
 
 @media (max-width: 1080px) {
-  /* Collapse the nav behind a Menu button. */
+  /* Collapse the nav behind a Menu button. The search box stays visible. */
   .topbar { flex-wrap: wrap; gap: 0 12px; padding: 8px 16px; }
   .brand { flex: 1; padding: 6px 0; }
+  .site-search { order: 3; flex-basis: 100%; padding: 4px 0 6px; }
+  .site-search input { width: 100%; }
+  .site-search .search-list { left: 0; right: 0; width: auto; }
+  .topbar nav { order: 4; }
+  .topbar .account { order: 5; }
+  details.nav-more .nav-menu { position: static; box-shadow: none; padding: 0 0 0 14px; background: none; }
+  body.nav-open details.nav-more summary { padding: 10px 2px; border-top: 1px solid rgba(255,255,255,.15); }
+  body.nav-open details.nav-more .nav-menu a { padding: 10px 2px; border-top: 1px solid rgba(255,255,255,.15); }
   .menu-toggle { display: inline-flex; gap: 6px; align-items: center; background: transparent; color: #fff;
                  border: 1px solid rgba(255,255,255,.5); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
   .topbar nav, .topbar .account { display: none; flex-basis: 100%; }
@@ -177,6 +214,7 @@ fieldset { min-width: 0; }
 
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
+  .tasks { grid-template-columns: minmax(0, 1fr); }
   .grid2.dash { grid-template-columns: minmax(0, 1fr); }
 }
 
