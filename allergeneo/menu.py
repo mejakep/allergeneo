@@ -74,7 +74,7 @@ def _apply_form(item: MenuItem) -> list[str]:
     return errors
 
 
-def _form_page(item: MenuItem, is_new: bool):
+def _form_page(item: MenuItem, is_new: bool, outlet=None):
     from flask_login import current_user
 
     from .documents import outlets_to_print
@@ -93,26 +93,39 @@ def _form_page(item: MenuItem, is_new: bool):
         lines=ingredient_lines(item), render_ingredient=render_ingredient,
         phrases=phrases_by_allergen(), outlet_profiles=outlet_profiles, allergens=all_allergens(),
         to_print=outlets_to_print(item.outlets) if not is_new and current_user.is_admin else [],
+        for_outlet=outlet,
     )
 
 
 @bp.route("/new", methods=["GET", "POST"])
 def new():
-    item = MenuItem(name="")
+    from .models import Outlet
+
+    item = MenuItem(name=(request.args.get("name") or "").strip()[:200])
+    # Started from an outlet's menu: add the new item there once it's saved.
+    outlet_id = request.values.get("outlet", type=int)
+    outlet = db.session.get(Outlet, outlet_id) if outlet_id else None
+    if outlet is not None and outlet.archived:
+        outlet = None
     if request.method == "POST":
         if not form_str("name"):
             flash("Name is required.", "error")
-            return _form_page(item, True)
+            return _form_page(item, True, outlet)
         errors = _apply_form(item)
         if errors:
             for e in errors:
                 flash(e, "error")
-            return _form_page(item, True)
+            return _form_page(item, True, outlet)
         db.session.add(item)
+        if outlet is not None:
+            outlet.menu_items.append(item)
         db.session.commit()
+        if outlet is not None:
+            flash(f"Created {item.name} and added it to {outlet.name}.", "success")
+            return redirect(url_for("outlets.show", outlet_id=outlet.id) + "#menu")
         flash(f"Created {item.name}.", "success")
         return redirect(url_for("menu.edit", item_id=item.id))
-    return _form_page(item, True)
+    return _form_page(item, True, outlet)
 
 
 @bp.route("/<int:item_id>", methods=["GET", "POST"])

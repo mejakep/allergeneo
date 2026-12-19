@@ -15,8 +15,10 @@
 </div>
 {{ reprint_box(to_print) }}
 <div class="layout">
-<form method="post" class="form main">
+<form method="post" class="form main" id="menu-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if for_outlet %}<input type="hidden" name="outlet" value="{{ for_outlet.id }}">
+  <p class="flash">This menu item will be added to <strong>{{ for_outlet.name }}</strong>'s menu when you save it.</p>{% endif %}
   <fieldset class="bare"{{ " disabled" if not can_edit() }}>
   <div class="grid2">
     <label>Name <input name="name" value="{{ item.name or '' }}" required></label>
@@ -29,7 +31,7 @@
     <legend>Stock items, in the order they should be listed</legend>
     {% macro stock_row(selected_id, label, spare) -%}
       <li class="{{ 'spare' if spare }}">
-        <div class="combo" data-source="stock-options">
+        <div class="combo" data-source="stock-options"{% if can_edit() %} data-add-label="New stock item"{% endif %}>
           <input type="hidden" name="component" value="{{ selected_id or '' }}">
           <input type="text" class="combo-input" value="{{ label or '' }}" placeholder="Select ingredient" autocomplete="off">
         </div>
@@ -41,10 +43,11 @@
       {% if can_edit() %}{{ stock_row(None, None, true) }}{% endif %}
     </ol>
     <template id="row-template">{{ stock_row(None, None, true) }}</template>
-    {% if can_edit() %}<p class="hint">The greyed-out last row isn't included until you choose a stock item in it.</p>{% endif %}
+    {% if can_edit() %}<p class="hint">The greyed-out last row isn't included until you choose a stock item in it. If a stock item doesn't exist yet, type its name and choose "New stock item".</p>
+    <p class="flash flash-success" id="stock-created" hidden></p>{% endif %}
   </fieldset>
   </fieldset>
-  <div>{% if can_edit() %}<button class="primary">Save</button> {% endif %}<a href="{{ url_for('menu.index') }}">Back to menu items</a></div>
+  <div class="form-actions">{% if can_edit() %}<button class="primary">Save</button> {% endif %}{% if for_outlet %}<a href="{{ url_for('outlets.show', outlet_id=for_outlet.id) }}#menu">Back to {{ for_outlet.name }}</a>{% else %}<a href="{{ url_for('menu.index') }}">Back to menu items</a>{% endif %}</div>
 </form>
 
 {% if not is_new %}
@@ -70,6 +73,18 @@
 </aside>
 {% endif %}
 </div>
+{% if can_edit() %}
+<dialog id="stock-dialog">
+  <form method="dialog" class="form" id="stock-quick-form">
+    <h2>New stock item</h2>
+    <label>Name <input name="name" required></label>
+    <label>Ingredients <textarea name="ingredients_text" rows="4" placeholder="Paste the supplier's full ingredient list"></textarea>
+      <span class="hint">Allergen ingredients are tagged automatically. Open the stock item afterwards to add the supplier, may-contain and to check the tags.</span></label>
+    <p class="error" id="stock-error" hidden></p>
+    <div><button class="primary" value="save">Add stock item</button> <button class="secondary" value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+{% endif %}
 <script type="application/json" id="stock-options">{{ stock_options | tojson }}</script>
 {% endblock %}
 
@@ -90,6 +105,42 @@
     if (!e.target.classList.contains("remove-row")) return;
     const li = e.target.closest("li");
     if (!li.classList.contains("spare")) li.remove();
+  });
+
+  // "New stock item" in a row's search: create it in a pop-up and pick it.
+  const dialog = document.getElementById("stock-dialog");
+  if (!dialog) return;
+  const form = document.getElementById("stock-quick-form");
+  const error = document.getElementById("stock-error");
+  const done = document.getElementById("stock-created");
+  let target = null;
+  list.addEventListener("combo:add", (e) => {
+    target = e.target.closest(".combo");
+    form.reset();
+    error.hidden = true;
+    form.elements.name.value = e.detail.text || "";
+    dialog.showModal();
+    (form.elements.name.value ? form.elements.ingredients_text : form.elements.name).focus();
+  });
+  form.addEventListener("submit", async (e) => {
+    if (e.submitter && e.submitter.value === "cancel") return;
+    e.preventDefault();
+    const r = await fetch("{{ url_for('stock.quick_add') }}", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content },
+      body: JSON.stringify(Object.fromEntries(new FormData(form).entries())),
+    });
+    const out = await r.json();
+    if (!r.ok) { error.textContent = out.error || "Could not add the stock item."; error.hidden = false; return; }
+    Combo.addOption("stock-options", { id: out.id, label: out.label, hint: "" });
+    target.comboSet(out.id, out.label);
+    dialog.close();
+    done.textContent = "";
+    done.append("Created " + out.label + (out.contains.length ? " (contains " + out.contains.join(", ") + "). " : " (no allergens tagged). "));
+    const a = document.createElement("a");
+    a.href = out.url; a.target = "_blank"; a.textContent = "Check its tags";
+    done.append(a);
+    done.hidden = false;
   });
 })();
 </script>

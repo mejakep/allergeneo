@@ -232,6 +232,31 @@ def new():
     return _form_page(stock, True)
 
 
+@bp.route("/quick", methods=["POST"])
+def quick_add():
+    """Create a stock item from the menu item form's pop-up; returns JSON."""
+    from flask import jsonify
+
+    data = request.get_json(silent=True) or request.form
+    name = (data.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "Name is required."}), 400
+    clash = db.session.scalar(db.select(StockItem).where(
+        db.func.lower(StockItem.name) == name.lower(), StockItem.archived.is_(False)))
+    if clash is not None:
+        return jsonify({"error": f"There's already a stock item called {clash.name}. Pick it from the list."}), 400
+    allergens = {a.id: a for a in all_allergens()}
+    keywords = keyword_pairs()
+    stock = StockItem(name=name, last_checked=date.today())
+    for pos, text in enumerate(split_ingredients(data.get("ingredients_text") or "")):
+        stock.ingredients.append(Ingredient(
+            text=text, position=pos, allergens=[allergens[a] for a in sorted(match_allergens(text, keywords))]))
+    db.session.add(stock)
+    db.session.commit()
+    return jsonify({"id": stock.id, "label": stock.name, "url": url_for("stock.edit", stock_id=stock.id),
+                    "contains": [a.name for a in stock_contains(stock)]})
+
+
 @bp.route("/<int:stock_id>", methods=["GET", "POST"])
 def edit(stock_id: int):
     stock = get_or_404(StockItem, stock_id)

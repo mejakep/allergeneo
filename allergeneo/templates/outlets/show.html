@@ -4,20 +4,20 @@
 {% block content %}
 <div class="page-head">
   <h1>{{ outlet.name }}{% if outlet.archived %} <span class="tag">Archived</span>{% endif %}</h1>
-  <div>
-    <a class="button primary" href="{{ url_for('admin.outlet_pdf', outlet_id=outlet.id, kind='ingredients') }}" target="_blank">Ingredients PDF</a>
-    <a class="button primary" href="{{ url_for('admin.outlet_pdf', outlet_id=outlet.id, kind='matrix') }}" target="_blank">Matrix PDF</a>
+  <div id="print">
+    <a class="button primary" href="{{ url_for('admin.outlet_pdf', outlet_id=outlet.id, kind='both') }}" target="_blank">Print both</a>
+    <a class="button secondary" href="{{ url_for('admin.outlet_pdf', outlet_id=outlet.id, kind='matrix') }}" target="_blank">Matrix PDF</a>
+    <a class="button secondary" href="{{ url_for('admin.outlet_pdf', outlet_id=outlet.id, kind='ingredients') }}" target="_blank">Ingredients PDF</a>
     {{ archive_buttons(outlet, url_for('outlets.archive', outlet_id=outlet.id), url_for('outlets.restore', outlet_id=outlet.id)) }}</div>
 </div>
-
 {{ reprint_box(to_print) }}
 
-<nav class="tabs">
-  <a href="#matrix">Allergen matrix</a><a href="#menu">Menu</a><a href="#equipment">Equipment</a><a href="#details">Details</a>
+<nav class="tabs" aria-label="Outlet sections">
+  <a href="#matrix" data-tab>Allergen matrix</a><a href="#menu" data-tab>Menu ({{ menu | map(attribute=1) | map('length') | sum }})</a><a href="#equipment" data-tab>Equipment ({{ outlet.equipment | length }})</a><a href="#details" data-tab>Details</a>
   {% if can_edit() %}<a href="{{ url_for('main.audit', entity='Outlet', id=outlet.id) }}">History</a>{% endif %}
 </nav>
 
-<section id="matrix">
+<section id="matrix" class="tab-panel">
   <h2>Allergen matrix</h2>
   {% if menu %}
   <div class="scroll">
@@ -45,12 +45,12 @@
   {% else %}<p class="muted">No menu items yet.</p>{% endif %}
 </section>
 
-<section id="menu">
+<section id="menu" class="tab-panel">
   <h2>Menu</h2>
   {% if can_edit() %}
   <form method="post" action="{{ url_for('outlets.add_menu_item', outlet_id=outlet.id) }}" class="inline-form add-item">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="combo" data-source="addable-options">
+    <div class="combo" data-source="addable-options" data-add-label="Create a new menu item">
       <input type="hidden" name="menu_item" value="">
       <input type="text" class="combo-input" placeholder="Search menu items to add" autocomplete="off">
     </div>
@@ -73,7 +73,7 @@
     {% endfor %}
     </tbody>
   </table>
-  {% else %}<p class="muted">No menu items yet.{% if can_edit() %} Search above to add some.{% endif %}</p>{% endif %}
+  {% else %}<p class="muted">No menu items yet.{% if can_edit() %} Search above to add some, or create one.{% endif %}</p>{% endif %}
   {% if can_edit() %}<p class="hint">Editing a menu item changes it at every outlet that serves it.</p>{% endif %}
   {% if other_outlets and can_edit() %}
   <form method="post" action="{{ url_for('outlets.copy_from', outlet_id=outlet.id) }}" class="inline-form">
@@ -87,9 +87,12 @@
   {% endif %}
 </section>
 
-<section id="equipment">
+<section id="equipment" class="tab-panel">
   <h2>Bulk cooking equipment</h2>
   <p class="hint">Only fryers, steamers, ovens and similar. The cooking medium's allergens count as <em>contains</em> for anything cooked in it; allergens of other stock on the same equipment become <em>may contain</em>.</p>
+  {% macro equipment_summary(eq) -%}
+    {{ (eq.kind or 'other') | capitalize }}{% if eq.medium %} · {{ eq.medium.name }}{% endif %}{% if eq.stock_items %} · cooks {{ eq.stock_items | map(attribute='name') | sort | join(', ') }}{% else %} · nothing assigned{% endif %}
+  {%- endmacro %}
   {% macro equipment_form(eq, action, button) -%}
   <form method="post" action="{{ action }}" class="equipment form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -99,10 +102,12 @@
       <label>Cooking medium <select name="medium"><option value="">None</option>
         {% for s in all_stock %}<option value="{{ s.id }}" {{ 'selected' if eq and eq.medium_id == s.id }}>{{ s.name }}</option>{% endfor %}</select></label>
     </div>
-    <p class="muted">Stock items cooked in it here</p>
+    <p class="muted">Stock items cooked in it here. Ticked ones are listed first.</p>
     {% set chosen = eq.stock_items | map(attribute='id') | list if eq else [] %}
+    {% if menu_stock | length > 12 %}<input type="search" class="check-filter" placeholder="Filter stock items" aria-label="Filter stock items">{% endif %}
     <div class="checks cols">
-      {% for s in menu_stock %}<label class="check"><input type="checkbox" name="stock" value="{{ s.id }}" {{ 'checked' if s.id in chosen }}> {{ s.name }}</label>{% endfor %}
+      {% for s in menu_stock if s.id in chosen %}<label class="check"><input type="checkbox" name="stock" value="{{ s.id }}" checked> {{ s.name }}</label>{% endfor %}
+      {% for s in menu_stock if s.id not in chosen %}<label class="check"><input type="checkbox" name="stock" value="{{ s.id }}"> {{ s.name }}</label>{% endfor %}
       {% if eq %}{% for s in eq.stock_items if s not in menu_stock %}<label class="check"><input type="checkbox" name="stock" value="{{ s.id }}" checked> {{ s.name }} <span class="muted">(not on this menu)</span></label>{% endfor %}{% endif %}
     </div>
     {% if not menu_stock %}<p class="muted">Add menu items first; their stock items appear here.</p>{% endif %}
@@ -112,10 +117,13 @@
   {%- endmacro %}
   {% if can_edit() %}
   {% for eq in outlet.equipment %}
-    <h3>{{ eq.name }}</h3>
+  <details class="equipment-item">
+    <summary><span class="eq-name">{{ eq.name }}</span> <span class="muted">{{ equipment_summary(eq) }}</span> <span class="eq-edit">Edit</span></summary>
     {{ equipment_form(eq, url_for('outlets.update_equipment', outlet_id=outlet.id, eq_id=eq.id), 'Save') }}
+  </details>
+  {% else %}<p class="muted">No shared cooking equipment yet.</p>
   {% endfor %}
-  <details {{ 'open' if not outlet.equipment }}><summary>Add equipment</summary>
+  <details class="equipment-item add" {{ 'open' if not outlet.equipment and menu }}><summary><span class="eq-name">Add equipment</span></summary>
     {{ equipment_form(None, url_for('outlets.add_equipment', outlet_id=outlet.id), 'Add equipment') }}
   </details>
   {% else %}
@@ -128,7 +136,7 @@
   {% endif %}
 </section>
 
-<section id="details">
+<section id="details" class="tab-panel">
   <h2>Details</h2>
   <form method="post" action="{{ url_for('outlets.update_details', outlet_id=outlet.id) }}" class="form narrowish">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -147,8 +155,53 @@
 
 {% block scripts %}
 <script>
-document.querySelector(".add-item").addEventListener("combo:change", (e) => {
-  document.getElementById("add-item-button").disabled = !e.detail.id;
-});
+(function () {
+  // Show one section at a time. The address keeps the section (#menu), so
+  // links, redirects after saving and the back button land on the right one.
+  const panels = Array.from(document.querySelectorAll(".tab-panel"));
+  const tabs = Array.from(document.querySelectorAll("nav.tabs a[data-tab]"));
+  function show() {
+    const id = location.hash.slice(1);
+    const current = panels.find((p) => p.id === id) || panels[0];
+    panels.forEach((p) => { p.hidden = p !== current; });
+    tabs.forEach((t) => {
+      const on = t.getAttribute("href") === "#" + current.id;
+      t.classList.toggle("active", on);
+      if (on) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+    });
+  }
+  tabs.forEach((t) => t.addEventListener("click", (e) => {
+    e.preventDefault();
+    history.replaceState(null, "", t.getAttribute("href"));
+    show();
+  }));
+  window.addEventListener("hashchange", show);
+  show();
+  if (location.hash === "#print") document.getElementById("print").classList.add("flash-target");
+
+  const add = document.querySelector(".add-item");
+  if (add) {
+    add.addEventListener("combo:change", (e) => {
+      document.getElementById("add-item-button").disabled = !e.detail.id;
+    });
+    // "Create a new menu item" opens the new menu item form, which adds it here when saved.
+    add.addEventListener("combo:add", (e) => {
+      const url = new URL("{{ url_for('menu.new') }}", location.href);
+      url.searchParams.set("outlet", "{{ outlet.id }}");
+      if (e.detail.text) url.searchParams.set("name", e.detail.text);
+      location = url;
+    });
+  }
+
+  // Filter the long list of stock checkboxes on equipment forms.
+  document.querySelectorAll(".check-filter").forEach((f) => {
+    f.addEventListener("input", () => {
+      const q = f.value.trim().toLowerCase();
+      f.nextElementSibling.querySelectorAll("label.check").forEach((l) => {
+        l.hidden = q && !l.textContent.toLowerCase().includes(q) && !l.querySelector("input").checked;
+      });
+    });
+  });
+})();
 </script>
 {% endblock %}

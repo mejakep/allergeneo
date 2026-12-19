@@ -185,6 +185,22 @@ details.nav-more .nav-menu a:hover { background: rgba(255,255,255,.12); }
 .task form { margin: 0; }
 .viewer-docs { margin-top: 12px; }
 
+/* Outlet page: one section at a time, equipment as summaries. */
+nav.tabs a { text-decoration: none; padding: 4px 2px; border-bottom: 3px solid transparent; }
+nav.tabs a.active { border-bottom-color: var(--brand); font-weight: 600; color: var(--ink); }
+nav.tabs { padding-bottom: 0; }
+details.equipment-item { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; }
+details.equipment-item > summary { cursor: pointer; padding: 10px 14px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; list-style: none; }
+details.equipment-item > summary::-webkit-details-marker { display: none; }
+details.equipment-item > summary .eq-name { font-weight: 600; }
+details.equipment-item > summary .eq-edit { margin-left: auto; color: var(--brand); text-decoration: underline; }
+details.equipment-item[open] > summary .eq-edit { visibility: hidden; }
+details.equipment-item.add > summary .eq-name { color: var(--brand); }
+details.equipment-item.add > summary .eq-name::before { content: "+ "; }
+details.equipment-item form.equipment { border: 0; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; margin: 0; }
+input.check-filter { width: min(320px, 100%); margin: 4px 0; }
+.flash-target { outline: 3px solid #e9c46a; outline-offset: 4px; border-radius: 6px; }
+
 /* ---- Small screens: usable on phones and tablets, not mobile-first ---- */
 img, input, select, textarea { max-width: 100%; }
 fieldset { min-width: 0; }

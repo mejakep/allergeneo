@@ -171,3 +171,41 @@ def test_nav_groups_admin_pages(logged_in):
     for url in ("/audit", "/users/", "/settings", "/keywords"):
         assert url in menu
     assert 'class="site-search"' in nav
+
+
+# ---- Phase 3: the outlet page ----
+
+def test_outlet_page_sections_and_equipment_summary(logged_in, db):
+    bun, item, outlet = burger_at_diner(logged_in, db)
+    outlet.equipment.append(Equipment(name="Grill 1", kind="other", stock_items=[bun]))
+    db.session.commit()
+    page = logged_in.get(f"/outlets/{outlet.id}").get_data(as_text=True)
+    for sec in ("matrix", "menu", "equipment", "details"):
+        assert f'<section id="{sec}" class="tab-panel">' in page
+    assert "Menu (1)" in page and "Equipment (1)" in page
+    assert '<details class="equipment-item">' in page and "cooks Bun" in page
+    assert "both.pdf" in page
+
+
+def test_create_menu_item_from_an_outlet(logged_in, db):
+    bun, _, outlet = burger_at_diner(logged_in, db)
+    page = logged_in.get(f"/menu/new?outlet={outlet.id}&name=Hot+dog").get_data(as_text=True)
+    assert 'value="Hot dog"' in page and "added to <strong>Diner</strong>" in page
+    r = logged_in.post("/menu/new", data={"name": "Hot dog", "outlet": str(outlet.id), "component": [str(bun.id)]})
+    assert r.headers["Location"].endswith(f"/outlets/{outlet.id}#menu")
+    db.session.expire_all()
+    assert sorted(m.name for m in db.session.get(Outlet, outlet.id).menu_items) == ["Burger", "Hot dog"]
+
+
+def test_quick_add_stock_from_a_menu_item(logged_in, db):
+    r = logged_in.post("/stock/quick", json={"name": "Pesto", "ingredients_text": "Basil, Cashew nuts, Cheese (Milk)"})
+    out = r.get_json()
+    assert r.status_code == 200 and out["label"] == "Pesto"
+    assert out["contains"] == ["Milk", "Tree nuts"]
+    pesto = stock_by_name(db, "Pesto")
+    assert [i.text for i in pesto.ingredients] == ["Basil", "Cashew nuts", "Cheese (Milk)"]
+    assert pesto.last_checked is not None
+    r = logged_in.post("/stock/quick", json={"name": "pesto"})
+    assert r.status_code == 400 and "already a stock item" in r.get_json()["error"]
+    assert db.session.scalar(db.select(AuditEntry).where(AuditEntry.entity_type == "StockItem",
+                                                         AuditEntry.action == "create"))
