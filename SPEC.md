@@ -1,6 +1,6 @@
 # Allergeneo product spec
 
-v1.1 · 17 December 2026 · Describes v1.1.0: v1.0.0 plus view-only users. Update it alongside any change in behaviour.
+v1.2 · 19 December 2026 · Describes v1.2.0 (unreleased): v1.1.0 plus streamlined everyday workflows. Update it alongside any change in behaviour.
 
 ## Overview
 
@@ -84,6 +84,13 @@ Each outlet has its own equipment list. Each piece of equipment has an optional 
 
 Every screen is behind a login. View-only users see the stock, menu item, supplier and outlet screens and outlet PDFs, and nothing else (see Users). Lists are searchable and filterable by name, allergen and archived status.
 
+After setup the app is used occasionally, for three jobs: a product's ingredients change, an outlet's menu changes, or a printed sheet needs replacing. Screens are built so someone who hasn't used the app for months can do each of these without remembering where things are: the dashboard starts from the job, every change says what it does to allergens, and every change that affects printed documents offers to reprint them.
+
+**Navigation and search**
+
+- Top bar: Outlets, Menu items, Stock items, Suppliers, Print, and an Admin menu (Audit log, Users, Settings, Allergen keywords). Viewers see only the first four.
+- A search box in the top bar, for everyone, suggests matches as you type (from two characters): outlets (name or site), menu items, stock items (name, supplier or product code) and suppliers, grouped by kind. Enter opens a full results page. Archived records aren't searched.
+
 **Stock items**
 
 - List, create, edit, archive and restore stock items.
@@ -95,13 +102,18 @@ Every screen is behind a login. View-only users see the stock, menu item, suppli
 - Tag grid: one row per ingredient with editable wording and a tick per allergen. Editing wording in the grid updates the text box. Typing in the text box locks the grid's wording until saved (the text box wins), and ticks are kept for ingredients whose wording is unchanged, including reworded ingredients that contain commas.
 - No special rule for fully refined soya oil: it is tagged by the keyword dictionary like anything else and can be untagged by hand. "Soyabean" is deliberately not a keyword until a rule is decided.
 - “Where used” panel: every menu item, outlet and piece of equipment that uses this stock item.
-- Saving a stock item used by live menu items shows an impact summary before it commits, for example “This change affects 6 menu items across 14 outlets”. The form below the summary shows the values just entered, and either Save button confirms.
+- Saving a stock item used by live menu items, or by any outlet's equipment (as a cooking medium or cooked on it), shows an impact summary before it commits, for example “This change affects 6 menu items across 14 outlets”. Below it is what changes: the stock item's own allergens and every menu item whose allergens change, with the outlets where they change (“Chicken fillet burger at Jukebox Diner, The Mariner: now contains Sesame”), or "No allergens change" when only wording changes. The form below shows the values just entered, and either Save button confirms.
+- The stock item page shows the outlets that use it whose documents have changed since last printed, with one button that prints them (see Printing).
 - “Last checked” date with a filter for stock items not checked in the last N months, so supplier spec reviews do not slip.
+- Review spec checks: steps through active stock items not checked for 12 months (never-checked first, then oldest), one at a time, showing the supplier's phone, email and website, the product code, the ingredients with allergens in bold, contains and may contain, and where it's used. "Still correct" sets last checked to today and changes nothing else. "It's changed: update it" opens the stock item and returns to the review after saving. "Skip for now" moves on without changing anything. Linked from the stock list and from the dashboard.
 
 **Menu items**
 
 - List, create, edit, archive and restore menu items.
 - Pick stock items with a search-select per row; a greyed spare row is always ready for the next one, and rows can be removed.
+- A stock item that doesn't exist yet can be created from a row's search ("New stock item"): a pop-up takes a name and the ingredient list, tags allergens from the keyword dictionary, sets last checked to today, and picks the new item. It reports what it tagged and links to the stock item to check the tags and add the supplier and may-contain. Names must not match an active stock item.
+- Saving says how the base allergens changed, for example "Saved Burger. It now contains Milk."
+- The page shows the outlets serving it whose documents changed since last printed, with a button to print them.
 - The edit page shows the combined ingredient list, base allergens and a per-outlet breakdown (updated on save).
 - Duplicate a menu item to make a variant quickly.
 - “Where used” panel listing outlets.
@@ -109,12 +121,16 @@ Every screen is behind a login. View-only users see the stock, menu item, suppli
 **Outlets**
 
 - List, create, edit, archive and restore outlets.
+- The outlet page shows one section at a time: Allergen matrix (the default), Menu, Equipment and Details, with counts on the Menu and Equipment tabs. The section is kept in the address (`#menu`), so links, saving and the back button return to it. Without JavaScript every section shows.
 - The outlet's menu is a list grouped by category, each row with its allergens, an Edit link and Remove. Items are added with a search-select; the whole menu or equipment list can be copied from another outlet.
-- The outlet page also shows the live allergen matrix; hovering a mark explains it.
-- Manage the outlet’s bulk cooking equipment, its cooking medium and the stock items cooked in each.
+- A menu item that doesn't exist yet can be created from the menu search ("Create a new menu item"): the new menu item form opens with the name filled in, and saving adds it to this outlet and returns to the outlet's menu.
+- The live allergen matrix; hovering a mark explains it. On narrow screens the menu item column stays in place while the matrix scrolls sideways.
+- Manage the outlet’s bulk cooking equipment, its cooking medium and the stock items cooked in each. Each piece of equipment is a one-line summary (type, cooking medium, what it cooks) that opens to edit; ticked stock items are listed first, and long lists have a filter.
+- Archive is in the Details section, away from the print buttons.
 - Optional outlet allergen statement, printed under the company statement.
 - Group menu items by category on the outlet’s documents.
-- Buttons to generate the outlet’s ingredients document and allergen matrix.
+- Buttons to print both documents as one PDF, or each document on its own.
+- When the outlet's documents have changed since last printed, a prompt with a button to print them.
 
 **Suppliers**
 
@@ -122,15 +138,20 @@ Every screen is behind a login. View-only users see the stock, menu item, suppli
 
 **Dashboard**
 
-- Quick actions: new stock item, new menu item, print documents. Counts link to their lists.
-- "Needs attention", showing only rows with something in them: outlets whose documents changed since last printed; stock items mentioning an allergen keyword that isn't tagged; stock items with no ingredients; stock not checked against the supplier spec for a year; outlets with nothing on the menu. Each links to a filtered list.
+- For admins, "What do you need to do?" with the three jobs, each with a search-select that goes straight to the record:
+  - A product or its ingredients changed: find the stock item (or add a new one).
+  - An outlet's menu changed: find the outlet, opening its Menu section (or create a menu item).
+  - Reprint documents: how many outlets changed since last printed, with their names and a button that prints them all as one PDF, or "up to date"; and "Reprint one outlet", which opens that outlet's page.
+- "Needs attention", showing only rows with something in them: stock items mentioning an allergen keyword that isn't tagged; stock items with no ingredients; stock not checked against the supplier spec for a year (linking to Review spec checks); outlets with nothing on the menu. Each links to a filtered list.
 - Recent changes (last 8, local time) linking to the records. No welcome text or other clutter.
 - "Latest FSA allergy alerts", for admins and viewers: the three newest Food Standards Agency allergy alerts (type AA), each with its date and allergens and linking to the alert on food.gov.uk. The browser fetches them straight from the FSA's public API (`data.food.gov.uk/food-alerts`), which allows any origin. The server never calls it and stores nothing. Results are cached in the browser session for 30 minutes. If the API can't be reached, the panel says so and the rest of the dashboard is unaffected.
 
-**Bulk printing**
+**Printing**
 
-- One button that generates every outlet’s documents as a single ZIP of PDFs, for reprinting after a supplier change.
-- "Only changed since last print": each outlet's documents carry a content reference (a fingerprint of everything they show). The print page compares it with the reference last printed and offers a ZIP of only the outlets that changed.
+- Each outlet's documents carry a content reference (a fingerprint of everything they show). An outlet needs reprinting when its reference differs from the one last printed by an admin, or it has never been printed. Outlets with nothing on the menu have nothing to print.
+- Print page: how many outlets need reprinting, with their names, and "Print changed outlets", which opens one PDF holding each outlet's allergen matrix followed by its ingredients document, or "Download as ZIP" of separate PDFs. Then every outlet with its status (Up to date, Needs reprinting, Never printed, Nothing on the menu), its current and last printed reference, and links to print both documents or either one. "Print all" and "Download all as ZIP" cover every outlet.
+- Reprint prompt: after a change, the stock item, menu item and outlet pages list the affected outlets that need reprinting with a "Print them now" button (one combined PDF in a new tab). Opening the PDF records the print, so the prompt clears.
+- Every way of opening a document as an admin counts as printing it and is logged. A combined PDF logs each document in it.
 
 **Users**
 
@@ -139,7 +160,7 @@ Every screen is behind a login. View-only users see the stock, menu item, suppli
 - Each user links to changes made to them and changes made by them.
 - Users have a role: **Admin** or **View only**. New users default to View only. Role changes are logged. You cannot change your own role, so there is always at least one active admin.
 - View-only users can open the dashboard, the stock, menu item, supplier and outlet lists and records, and outlet PDFs, and can change their own password. Every other request is refused with a "view-only access" page: any form submission, the new-record pages, printing, the audit log, users, settings and keywords. The check is central and denies by default, so a new form is admin-only unless it is explicitly allowed.
-- Viewers see the same screens read-only: form fields are greyed out, and there are no Save, New, Archive, Duplicate, Add to menu, Remove or Copy controls and no History links. An outlet's equipment is shown as text (type, cooking medium, what else it cooks). Their dashboard lists every outlet with links to its matrix and ingredients PDFs, in place of "Needs attention" and "Recent changes".
+- Viewers see the same screens read-only: form fields are greyed out, and there are no Save, New, Archive, Duplicate, Add to menu, Remove or Copy controls and no History links. An outlet's equipment is shown as text (type, cooking medium, what else it cooks). Their dashboard has a search for outlets and lists every outlet with links to its matrix and ingredients PDFs, in place of the jobs, "Needs attention" and "Recent changes". On phones they see only the allergens ticked on each ingredient.
 - A viewer opening an outlet PDF is not a print: it isn't logged and doesn't clear "changed since last print", which tracks what admins have printed for the outlets.
 
 **Admin**
@@ -152,7 +173,10 @@ Every screen is behind a login. View-only users see the stock, menu item, suppli
 
 **Phones and tablets**
 
-- Not mobile-first, but nothing should be janky. Below 1080px the nav collapses behind a Menu button; sidebars and form grids stack; wide tables (lists, audit, matrix, tag grid) scroll sideways inside the page rather than widening it; form fields are 16px so iOS doesn't zoom on focus.
+- Not mobile-first, but nothing should be janky. Below 1080px the nav collapses behind a Menu button and the search box sits full width under the top bar; sidebars, form grids and the dashboard's job cards stack; wide tables (audit, matrix) scroll sideways inside the page rather than widening it; form fields are 16px so iOS doesn't zoom on focus.
+- Below 640px, the stock, menu item, outlet and supplier lists show as cards with labelled fields, and the extra filters fold behind a Filters button (shown open, with a count, when any is in use).
+- Below 640px, the tag grid shows one card per ingredient with its ticked allergens as red chips; "Change tags" shows every allergen to tick or untick. The matrix keeps its first column in place when scrolled sideways.
+- Save stays in view at the bottom of the screen on the long stock item and menu item forms.
 
 ## Printed documents
 
