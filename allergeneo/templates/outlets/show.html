@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import allergen_badges, archive_buttons, ingredient_list %}
+{% from "_macros.html" import allergen_badges, archive_buttons, ingredient_list, reprint_box %}
 {% block title %}{{ outlet.name }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -9,6 +9,8 @@
     <a class="button primary" href="{{ url_for('admin.outlet_pdf', outlet_id=outlet.id, kind='matrix') }}" target="_blank">Matrix PDF</a>
     {{ archive_buttons(outlet, url_for('outlets.archive', outlet_id=outlet.id), url_for('outlets.restore', outlet_id=outlet.id)) }}</div>
 </div>
+
+{{ reprint_box(to_print) }}
 
 <nav class="tabs">
   <a href="#matrix">Allergen matrix</a><a href="#menu">Menu</a><a href="#equipment">Equipment</a><a href="#details">Details</a>

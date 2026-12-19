@@ -10,7 +10,7 @@ from .extensions import db
 from .helpers import all_allergens, form_date, form_ids, form_str, get_or_404, keyword_pairs
 from .ingredients import match_allergens, split_ingredients
 from .models import Allergen, Equipment, Ingredient, MenuItem, MenuItemComponent, Outlet, StockItem, Supplier
-from .rollup import stock_contains
+from .rollup import menu_item_profile, stock_contains
 
 bp = Blueprint("stock", __name__, url_prefix="/stock")
 bp.before_request(login_required(lambda: None))
@@ -42,6 +42,50 @@ def where_used(stock: StockItem) -> dict:
         "equipment": equipment,
         "outlets": sorted(outlets.values(), key=lambda o: o.name),
     }
+
+
+def allergen_snapshot(stock: StockItem, outlets) -> tuple:
+    """What a stock item and every menu item at the given outlets contain
+    and may contain, as allergen ids, for comparing before and after a save."""
+    own = (frozenset(a.id for a in stock_contains(stock)), frozenset(a.id for a in stock.may_contain))
+    rows = {}
+    for outlet in outlets:
+        for item in outlet.menu_items:
+            if not item.archived:
+                p = menu_item_profile(item, outlet)
+                rows[(outlet, item)] = (frozenset(p.contains), frozenset(p.may_contain))
+    return own, rows
+
+
+def describe_change(before: tuple, after: tuple, allergens: dict[int, Allergen]) -> list[tuple[str, list[str]]]:
+    """[("now contains", ["Sesame"]), ...] for one contains/may-contain pair."""
+    (bc, bm), (ac, am) = before, after
+    out = []
+    for label, ids in (("now contains", ac - bc), ("no longer contains", bc - ac),
+                       ("now may contain", am - bm - ac), ("no longer may contain", bm - am - ac)):
+        if ids:
+            out.append((label, [allergens[i].name for i in sorted(ids, key=lambda i: allergens[i].display_order)]))
+    return out
+
+
+def allergen_changes(stock: StockItem, before: tuple, after: tuple) -> list[tuple]:
+    """Rows of (name, outlet names, changes), the stock item itself first,
+    then each menu item whose allergens change, grouping outlets where the
+    change is the same."""
+    allergens = {a.id: a for a in all_allergens()}
+    out = []
+    own = describe_change(before[0], after[0], allergens)
+    if own:
+        out.append((stock.name or "This stock item", [], own))
+    grouped: dict[tuple, list[str]] = {}
+    for (outlet, item), was in before[1].items():
+        parts = describe_change(was, after[1].get((outlet, item), was), allergens)
+        if parts:
+            key = (item.name, tuple((label, tuple(names)) for label, names in parts))
+            grouped.setdefault(key, []).append(outlet.name)
+    for (name, parts), outlets in sorted(grouped.items()):
+        out.append((name, sorted(outlets), [(label, list(names)) for label, names in parts]))
+    return out
 
 
 def untagged_warnings(stock: StockItem, keywords) -> list[str]:
@@ -152,14 +196,19 @@ def _apply_form(stock: StockItem) -> None:
 
 
 def _form_page(stock: StockItem, is_new: bool, impact=None):
+    from flask_login import current_user
+
+    from .documents import outlets_to_print
+
     used = where_used(stock) if not is_new else None
+    to_print = outlets_to_print(used["outlets"]) if used and not impact and current_user.is_admin else []
     return render_template(
         "stock/form.html", stock=stock, is_new=is_new, allergens=all_allergens(),
         used=used, impact=impact, contains=stock_contains(stock) if not is_new else [],
         warnings=untagged_warnings(stock, keyword_pairs()) if not is_new else [],
         ingredients_text=", ".join(i.text for i in stock.ingredients),
         form=request.form if impact else None, today=date.today(),
-        supplier_options=supplier_options(),
+        supplier_options=supplier_options(), to_print=to_print,
     )
 
 
@@ -188,12 +237,15 @@ def edit(stock_id: int):
     stock = get_or_404(StockItem, stock_id)
     if request.method == "POST":
         used = where_used(stock)
-        if used["live_menu_items"] and not request.form.get("confirmed"):
-            impact = {"menu_items": len(used["live_menu_items"]), "outlets": len(used["outlets"])}
+        if (used["live_menu_items"] or used["outlets"]) and not request.form.get("confirmed"):
+            before = allergen_snapshot(stock, used["outlets"])
             # Show the form with the values just entered, then throw them away
             # until the change is confirmed.
             with db.session.no_autoflush:
                 _apply_form(stock)
+                after = allergen_snapshot(stock, used["outlets"])
+                impact = {"menu_items": len(used["live_menu_items"]), "outlets": len(used["outlets"]),
+                          "changes": allergen_changes(stock, before, after)}
                 page = _form_page(stock, False, impact=impact)
             db.session.rollback()
             return page

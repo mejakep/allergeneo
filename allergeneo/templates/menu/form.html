@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import allergen_badges, archive_buttons, ingredient_list %}
+{% from "_macros.html" import allergen_badges, archive_buttons, ingredient_list, reprint_box %}
 {% block title %}{{ 'New menu item' if is_new else item.name }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -13,6 +13,7 @@
   </div>
   {% endif %}
 </div>
+{{ reprint_box(to_print) }}
 <div class="layout">
 <form method="post" class="form main">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

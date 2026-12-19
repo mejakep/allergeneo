@@ -2,22 +2,55 @@
 {% block title %}Print documents{% endblock %}
 {% block content %}
 <h1>Print documents</h1>
-<p>Download every outlet's menu ingredients document and allergen matrix as one ZIP of PDFs.</p>
+
+<section class="panel print-now">
+  {% if changed %}
+  <h2>{{ changed | length }} outlet{{ 's' if changed | length != 1 }} need{{ 's' if changed | length == 1 }} reprinting</h2>
+  <p>{{ changed | map(attribute='name') | join(', ') }}</p>
+  <form method="post" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="only" value="changed">
+    <button class="primary" name="format" value="pdf" formtarget="_blank">Print changed outlets</button>
+    <button class="secondary" name="format" value="zip">Download as ZIP</button>
+  </form>
+  <p class="hint">Prints one PDF with each outlet's allergen matrix followed by its ingredients document.</p>
+  {% else %}
+  <h2>Everything is up to date</h2>
+  <p class="muted">No outlet's documents have changed since they were last printed. To replace a lost or damaged sheet, print that outlet below.</p>
+  {% endif %}
+</section>
+
+<h2>Outlets</h2>
+<ul class="outlet-status">
+{% for o, current, last, has_menu in status %}
+  <li>
+    <div class="who">
+      <a href="{{ url_for('outlets.show', outlet_id=o.id) }}"><strong>{{ o.name }}</strong></a>
+      {% if not has_menu %}<span class="pill">Nothing on the menu</span>
+      {% elif not last %}<span class="pill pill-warn">Never printed</span>
+      {% elif last != current %}<span class="pill pill-warn">Needs reprinting</span>
+      {% else %}<span class="pill pill-ok">Up to date</span>{% endif %}
+      <div class="hint">Ref <code>{{ current }}</code>{% if last and last != current %} · last printed <code>{{ last }}</code>{% endif %}</div>
+    </div>
+    {% if has_menu %}
+    <div class="actions">
+      <a class="button secondary" href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='both') }}" target="_blank">Print both</a>
+      <a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='matrix') }}" target="_blank">Matrix</a>
+      <a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='ingredients') }}" target="_blank">Ingredients</a>
+    </div>
+    {% endif %}
+  </li>
+{% else %}<li class="muted">No outlets yet.</li>{% endfor %}
+</ul>
+
+{% if status %}
 <form method="post" class="inline-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <button class="primary" name="only" value="changed">Download outlets changed since last print</button>
-  <button class="secondary" name="only" value="all">Download all outlets</button>
+  <input type="hidden" name="only" value="all">
+  <span>Every outlet:</span>
+  <button class="secondary" name="format" value="pdf" formtarget="_blank">Print all</button>
+  <button class="secondary" name="format" value="zip">Download all as ZIP</button>
 </form>
-<table class="list" style="margin-top:16px">
-  <thead><tr><th>Outlet</th><th>Current ref</th><th>Last printed ref</th><th>Status</th><th>Single documents</th></tr></thead>
-  <tbody>
-  {% for o, current, last in status %}
-    <tr><td><a href="{{ url_for('outlets.show', outlet_id=o.id) }}">{{ o.name }}</a></td>
-      <td><code>{{ current }}</code></td><td><code>{{ last or '' }}</code></td>
-      <td>{% if not last %}<span class="warning">Never printed</span>{% elif last != current %}<span class="warning">Changed, reprint needed</span>{% else %}Up to date{% endif %}</td>
-      <td><a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='ingredients') }}" target="_blank">Ingredients</a> · <a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='matrix') }}" target="_blank">Matrix</a></td></tr>
-  {% else %}<tr><td colspan="5" class="muted">No outlets yet.</td></tr>{% endfor %}
-  </tbody>
-</table>
-<p class="hint">The ref is printed at the foot of each page, so staff can check a printout is current.</p>
+{% endif %}
+<p class="hint">The ref is printed at the foot of each page, so staff can check a printout is current. Opening a document here counts as printing it.</p>
 {% endblock %}

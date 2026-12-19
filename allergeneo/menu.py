@@ -75,6 +75,10 @@ def _apply_form(item: MenuItem) -> list[str]:
 
 
 def _form_page(item: MenuItem, is_new: bool):
+    from flask_login import current_user
+
+    from .documents import outlets_to_print
+
     outlet_profiles = []
     if not is_new:
         for outlet in sorted(item.outlets, key=lambda o: o.name):
@@ -88,6 +92,7 @@ def _form_page(item: MenuItem, is_new: bool):
         categories=categories(), profile=menu_item_profile(item) if item.components else None,
         lines=ingredient_lines(item), render_ingredient=render_ingredient,
         phrases=phrases_by_allergen(), outlet_profiles=outlet_profiles, allergens=all_allergens(),
+        to_print=outlets_to_print(item.outlets) if not is_new and current_user.is_admin else [],
     )
 
 
@@ -114,14 +119,25 @@ def new():
 def edit(item_id: int):
     item = get_or_404(MenuItem, item_id)
     if request.method == "POST":
-        errors = _apply_form(item)
+        from .stock import describe_change
+
+        def sets():
+            p = menu_item_profile(item)
+            return frozenset(p.contains), frozenset(p.may_contain)
+
+        before = sets()
+        with db.session.no_autoflush:
+            errors = _apply_form(item)
+            after = sets()
         if errors:
             db.session.rollback()
             for e in errors:
                 flash(e, "error")
             return redirect(url_for("menu.edit", item_id=item.id))
         db.session.commit()
-        flash(f"Saved {item.name}.", "success")
+        parts = describe_change(before, after, {a.id: a for a in all_allergens()})
+        change = "; ".join(f"{label} {', '.join(names)}" for label, names in parts)
+        flash(f"Saved {item.name}." + (f" It {change}." if change else ""), "success")
         return redirect(url_for("menu.edit", item_id=item.id))
     return _form_page(item, False)
 

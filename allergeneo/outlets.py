@@ -2,8 +2,9 @@
 from __future__ import annotations
 
 from flask import Blueprint, flash, redirect, render_template, request, url_for
-from flask_login import login_required
+from flask_login import current_user, login_required
 
+from .documents import outlets_to_print
 from .extensions import db
 from .helpers import all_allergens, form_ids, form_str, get_or_404, phrases_by_allergen
 from .models import Equipment, MenuItem, Outlet, StockItem
@@ -73,6 +74,7 @@ def show(outlet_id: int):
         addable=addable, menu_stock=menu_stock, all_stock=all_stock,
         allergens=all_allergens(), phrases=phrases_by_allergen(), kinds=EQUIPMENT_KINDS,
         other_outlets=[o for o in active_outlets() if o.id != outlet.id],
+        to_print=outlets_to_print([outlet]) if current_user.is_admin else [],
     )
 
 
@@ -85,7 +87,7 @@ def update_details(outlet_id: int):
     outlet.statement = form_str("statement")
     db.session.commit()
     flash("Outlet details saved.", "success")
-    return redirect(url_for("outlets.show", outlet_id=outlet.id))
+    return redirect(url_for("outlets.show", outlet_id=outlet.id) + "#details")
 
 
 @bp.route("/<int:outlet_id>/menu/add", methods=["POST"])

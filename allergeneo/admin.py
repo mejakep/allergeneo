@@ -89,19 +89,23 @@ def keywords():
 
 @bp.route("/outlets/<int:outlet_id>/<kind>.pdf")
 def outlet_pdf(outlet_id: int, kind: str):
-    if kind not in documents.KINDS:
+    if kind not in documents.KINDS and kind != "both":
         abort(404)
     outlet = get_or_404(Outlet, outlet_id)
-    pdf, ref = documents.render_pdf(outlet, kind)
-    if current_user.is_admin:
-        # A viewer looking at a PDF hasn't printed it for the outlet, so it
-        # mustn't clear "changed since last printed".
-        documents.record_print(outlet, kind, ref)
-        db.session.commit()
+    # A viewer looking at a PDF hasn't printed it for the outlet, so it
+    # mustn't clear "changed since last printed".
+    record = current_user.is_admin
+    if kind == "both":
+        pdf = documents.combined_pdf([outlet], record=record)
+    else:
+        pdf, ref = documents.render_pdf(outlet, kind)
+        if record:
+            documents.record_print(outlet, kind, ref)
+            db.session.commit()
     import io
 
     return send_file(io.BytesIO(pdf), mimetype="application/pdf",
-                     download_name=documents.filename(outlet, kind),
+                     download_name=documents.filename(outlet, "documents" if kind == "both" else kind),
                      as_attachment=request.args.get("download") == "1")
 
 
@@ -112,17 +116,28 @@ def print_all():
     for o in outlets:
         current = documents.content_fingerprint(o)
         last = documents.last_printed_ref(o)
-        status.append((o, current, last))
+        has_menu = any(not m.archived for m in o.menu_items)
+        status.append((o, current, last, has_menu))
     if request.method == "POST":
-        only_changed = request.form.get("only") == "changed"
-        chosen = [o for o, cur, last in status if not only_changed or cur != last]
+        picked = set(request.form.getlist("outlet", type=int))
+        if picked:
+            chosen = [o for o, _, _, _ in status if o.id in picked]
+        elif request.form.get("only") == "changed":
+            chosen = [o for o, cur, last, has_menu in status if has_menu and cur != last]
+        else:
+            chosen = [o for o, _, _, _ in status]
         if not chosen:
-            flash("Nothing has changed since the last print.", "info")
+            flash("Nothing has changed since the last print." if not picked else "Choose an outlet to print.", "info")
             return redirect(url_for("admin.print_all"))
         import io
 
-        data = documents.bundle(chosen)
         stamp = documents.local_now().strftime("%Y-%m-%d")
+        if request.form.get("format") == "pdf":
+            data = documents.combined_pdf(chosen)
+            return send_file(io.BytesIO(data), mimetype="application/pdf",
+                             download_name=f"allergeneo-documents-{stamp}.pdf")
+        data = documents.bundle(chosen)
         return send_file(io.BytesIO(data), mimetype="application/zip", as_attachment=True,
                          download_name=f"allergeneo-documents-{stamp}.zip")
-    return render_template("admin/print.html", status=status)
+    changed = [o for o, cur, last, has_menu in status if has_menu and cur != last]
+    return render_template("admin/print.html", status=status, changed=changed)

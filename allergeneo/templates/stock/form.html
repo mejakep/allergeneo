@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import allergen_badges, archive_buttons %}
+{% from "_macros.html" import allergen_badges, archive_buttons, reprint_box, allergen_changes %}
 {% block title %}{{ 'New stock item' if is_new else stock.name }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -8,12 +8,19 @@
 </div>
 
 {% if impact %}
-<div class="flash flash-warning">
-  <p><strong>This change affects {{ impact.menu_items }} menu item{{ 's' if impact.menu_items != 1 }} across {{ impact.outlets }} outlet{{ 's' if impact.outlets != 1 }}.</strong> Their documents will change the next time they are printed.</p>
+<div class="flash flash-warning impact">
+  <p><strong>{% if impact.menu_items %}This change affects {{ impact.menu_items }} menu item{{ 's' if impact.menu_items != 1 }}{% if impact.outlets %} across {{ impact.outlets }} outlet{{ 's' if impact.outlets != 1 }}{% endif %}.{% else %}This change affects cooking equipment at {{ impact.outlets }} outlet{{ 's' if impact.outlets != 1 }}.{% endif %}</strong>
+    Check what changes, then confirm.</p>
+  {% if impact.changes %}
+  {{ allergen_changes(impact.changes) }}
+  {% else %}
+  <p>No allergens change. Only the ingredient wording on the printed documents changes.</p>
+  {% endif %}
   <p><button class="primary" form="stock-form">Confirm and save</button>
     <a href="{{ url_for('stock.edit', stock_id=stock.id) }}">Cancel</a></p>
 </div>
 {% endif %}
+{{ reprint_box(to_print) }}
 
 <div class="layout">
 <form method="post" class="form main" id="stock-form">
