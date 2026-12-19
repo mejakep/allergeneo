@@ -30,6 +30,7 @@ Production runs `docker/entrypoint.sh`: backup, `flask db upgrade`, `seed-refere
 - `documents.py`: PDF rendering (WeasyPrint) from `templates/documents/`, the content fingerprint that drives "changed since last print", and the print ZIP.
 - One blueprint per area: `stock.py`, `menu.py`, `outlets.py`, `suppliers.py`, `users.py`, `admin.py` (settings, keywords, PDFs, print), `views.py` (dashboard, audit, healthz), `auth.py`.
 - `static/combo.js`: the reusable search-select. Markup is a `.combo` div with `data-source` naming a JSON `<script>` id, a hidden input and a `.combo-input`. It fires `combo:change` and `combo:add`. Use it for any new pick-from-a-list field.
+- `static/search.js`: suggestions for the top-bar search box, from `/search?format=json`.
 - `cli.py`: `seed-reference`, `seed-sample`, `ensure-admin`, `create-admin`, `backup`, `backup-loop`.
 
 ## Rules learned the hard way

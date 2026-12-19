@@ -10,7 +10,7 @@ from .extensions import db
 from .helpers import all_allergens, form_date, form_ids, form_str, get_or_404, keyword_pairs
 from .ingredients import match_allergens, split_ingredients
 from .models import Allergen, Equipment, Ingredient, MenuItem, MenuItemComponent, Outlet, StockItem, Supplier
-from .rollup import stock_contains
+from .rollup import menu_item_profile, stock_contains
 
 bp = Blueprint("stock", __name__, url_prefix="/stock")
 bp.before_request(login_required(lambda: None))
@@ -42,6 +42,50 @@ def where_used(stock: StockItem) -> dict:
         "equipment": equipment,
         "outlets": sorted(outlets.values(), key=lambda o: o.name),
     }
+
+
+def allergen_snapshot(stock: StockItem, outlets) -> tuple:
+    """What a stock item and every menu item at the given outlets contain
+    and may contain, as allergen ids, for comparing before and after a save."""
+    own = (frozenset(a.id for a in stock_contains(stock)), frozenset(a.id for a in stock.may_contain))
+    rows = {}
+    for outlet in outlets:
+        for item in outlet.menu_items:
+            if not item.archived:
+                p = menu_item_profile(item, outlet)
+                rows[(outlet, item)] = (frozenset(p.contains), frozenset(p.may_contain))
+    return own, rows
+
+
+def describe_change(before: tuple, after: tuple, allergens: dict[int, Allergen]) -> list[tuple[str, list[str]]]:
+    """[("now contains", ["Sesame"]), ...] for one contains/may-contain pair."""
+    (bc, bm), (ac, am) = before, after
+    out = []
+    for label, ids in (("now contains", ac - bc), ("no longer contains", bc - ac),
+                       ("now may contain", am - bm - ac), ("no longer may contain", bm - am - ac)):
+        if ids:
+            out.append((label, [allergens[i].name for i in sorted(ids, key=lambda i: allergens[i].display_order)]))
+    return out
+
+
+def allergen_changes(stock: StockItem, before: tuple, after: tuple) -> list[tuple]:
+    """Rows of (name, outlet names, changes), the stock item itself first,
+    then each menu item whose allergens change, grouping outlets where the
+    change is the same."""
+    allergens = {a.id: a for a in all_allergens()}
+    out = []
+    own = describe_change(before[0], after[0], allergens)
+    if own:
+        out.append((stock.name or "This stock item", [], own))
+    grouped: dict[tuple, list[str]] = {}
+    for (outlet, item), was in before[1].items():
+        parts = describe_change(was, after[1].get((outlet, item), was), allergens)
+        if parts:
+            key = (item.name, tuple((label, tuple(names)) for label, names in parts))
+            grouped.setdefault(key, []).append(outlet.name)
+    for (name, parts), outlets in sorted(grouped.items()):
+        out.append((name, sorted(outlets), [(label, list(names)) for label, names in parts]))
+    return out
 
 
 def untagged_warnings(stock: StockItem, keywords) -> list[str]:
@@ -151,15 +195,25 @@ def _apply_form(stock: StockItem) -> None:
         stock.ingredients = [Ingredient(text=t, position=pos, allergens=tags) for pos, (t, tags) in enumerate(rows)]
 
 
-def _form_page(stock: StockItem, is_new: bool, impact=None):
+def _form_page(stock: StockItem, is_new: bool):
+    from flask_login import current_user
+
+    from .documents import outlets_to_print
+
     used = where_used(stock) if not is_new else None
+    from flask import session
+
+    to_print = outlets_to_print(used["outlets"]) if used and current_user.is_admin else []
+    changes = session.pop("stock_changes", None)
+    if not changes or is_new or changes.get("id") != stock.id:
+        changes = None
     return render_template(
         "stock/form.html", stock=stock, is_new=is_new, allergens=all_allergens(),
-        used=used, impact=impact, contains=stock_contains(stock) if not is_new else [],
+        used=used, changes=changes, contains=stock_contains(stock) if not is_new else [],
         warnings=untagged_warnings(stock, keyword_pairs()) if not is_new else [],
         ingredients_text=", ".join(i.text for i in stock.ingredients),
-        form=request.form if impact else None, today=date.today(),
-        supplier_options=supplier_options(),
+        form=None, today=date.today(),
+        supplier_options=supplier_options(), to_print=to_print,
     )
 
 
@@ -183,23 +237,97 @@ def new():
     return _form_page(stock, True)
 
 
+REVIEW_DAYS = 365
+
+
+def overdue_stock() -> list[StockItem]:
+    """Active stock not checked against the supplier spec for a year, oldest first."""
+    cutoff = date.today() - timedelta(days=REVIEW_DAYS)
+    items = db.session.scalars(db.select(StockItem).where(
+        StockItem.archived.is_(False),
+        StockItem.last_checked.is_(None) | (StockItem.last_checked < cutoff)))
+    return sorted(items, key=lambda s: (s.last_checked or date.min, s.name.lower()))
+
+
+def _skipped() -> list[int]:
+    out = []
+    for part in (request.values.get("skip") or "").split(","):
+        if part.strip().isdigit():
+            out.append(int(part))
+    return out
+
+
+@bp.route("/review")
+def review():
+    """Step through overdue stock one at a time: confirm, update or skip."""
+    from .helpers import phrases_by_allergen, render_ingredient
+
+    overdue = overdue_stock()
+    skipped = _skipped()
+    queue = [s for s in overdue if s.id not in skipped]
+    stock = queue[0] if queue else None
+    used = where_used(stock) if stock else None
+    return render_template(
+        "stock/review.html", stock=stock, used=used, remaining=len(queue), total=len(overdue),
+        skipped=skipped, skip_next=",".join(str(i) for i in skipped + ([stock.id] if stock else [])),
+        contains=stock_contains(stock) if stock else [], render_ingredient=render_ingredient,
+        phrases=phrases_by_allergen(), months=REVIEW_DAYS // 30)
+
+
+@bp.route("/<int:stock_id>/confirm", methods=["POST"])
+def confirm_checked(stock_id: int):
+    """'Still correct': the supplier spec matches, so record today's check."""
+    stock = get_or_404(StockItem, stock_id)
+    stock.last_checked = date.today()
+    db.session.commit()
+    flash(f"Recorded {stock.name} as checked today.", "success")
+    skip = request.form.get("skip") or ""
+    return redirect(url_for("stock.review", skip=skip) if skip else url_for("stock.review"))
+
+
+@bp.route("/quick", methods=["POST"])
+def quick_add():
+    """Create a stock item from the menu item form's pop-up; returns JSON."""
+    from flask import jsonify
+
+    data = request.get_json(silent=True) or request.form
+    name = (data.get("name") or "").strip()
+    if not name:
+        return jsonify({"error": "Name is required."}), 400
+    clash = db.session.scalar(db.select(StockItem).where(
+        db.func.lower(StockItem.name) == name.lower(), StockItem.archived.is_(False)))
+    if clash is not None:
+        return jsonify({"error": f"There's already a stock item called {clash.name}. Pick it from the list."}), 400
+    allergens = {a.id: a for a in all_allergens()}
+    keywords = keyword_pairs()
+    stock = StockItem(name=name, last_checked=date.today())
+    for pos, text in enumerate(split_ingredients(data.get("ingredients_text") or "")):
+        stock.ingredients.append(Ingredient(
+            text=text, position=pos, allergens=[allergens[a] for a in sorted(match_allergens(text, keywords))]))
+    db.session.add(stock)
+    db.session.commit()
+    return jsonify({"id": stock.id, "label": stock.name, "url": url_for("stock.edit", stock_id=stock.id),
+                    "contains": [a.name for a in stock_contains(stock)]})
+
+
 @bp.route("/<int:stock_id>", methods=["GET", "POST"])
 def edit(stock_id: int):
     stock = get_or_404(StockItem, stock_id)
     if request.method == "POST":
+        # Saves go straight through. What changed for allergens is shown on
+        # the page after saving, next to the prompt to reprint.
+        from flask import session
+
         used = where_used(stock)
-        if used["live_menu_items"] and not request.form.get("confirmed"):
-            impact = {"menu_items": len(used["live_menu_items"]), "outlets": len(used["outlets"])}
-            # Show the form with the values just entered, then throw them away
-            # until the change is confirmed.
-            with db.session.no_autoflush:
-                _apply_form(stock)
-                page = _form_page(stock, False, impact=impact)
-            db.session.rollback()
-            return page
+        before = allergen_snapshot(stock, used["outlets"])
         _apply_form(stock)
         db.session.commit()
+        changes = allergen_changes(stock, before, allergen_snapshot(stock, used["outlets"]))
+        if used["live_menu_items"] or used["outlets"]:
+            session["stock_changes"] = {"id": stock.id, "rows": changes[:25], "more": max(0, len(changes) - 25)}
         flash(f"Saved {stock.name}.", "success")
+        if request.form.get("from") == "review":
+            return redirect(url_for("stock.review", skip=request.form.get("skip") or None))
         return redirect(url_for("stock.edit", stock_id=stock.id))
     return _form_page(stock, False)
 

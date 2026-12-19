@@ -90,7 +90,7 @@ def test_dashboard_needs_attention_and_recent(logged_in, db):
     db.session.commit()
     page = logged_in.get("/").get_data(as_text=True)
     assert "Needs attention" in page
-    assert "with documents that changed since last printed" in page  # never printed
+    assert "Print 9 changed outlets" in page  # never printed, in the Print card
     assert "1</strong> stock item with no ingredients" in page
     assert "Mystery sauce" in page  # recent changes
     assert "Mystery sauce" in logged_in.get("/stock/?problems=empty").get_data(as_text=True)

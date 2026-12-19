@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import allergen_badges, archive_buttons %}
+{% from "_macros.html" import allergen_badges, archive_buttons, reprint_box, allergen_changes %}
 {% block title %}{{ 'New stock item' if is_new else stock.name }}{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -7,18 +7,19 @@
   {% if not is_new %}{{ archive_buttons(stock, url_for('stock.archive', stock_id=stock.id), url_for('stock.restore', stock_id=stock.id)) }}{% endif %}
 </div>
 
-{% if impact %}
-<div class="flash flash-warning">
-  <p><strong>This change affects {{ impact.menu_items }} menu item{{ 's' if impact.menu_items != 1 }} across {{ impact.outlets }} outlet{{ 's' if impact.outlets != 1 }}.</strong> Their documents will change the next time they are printed.</p>
-  <p><button class="primary" form="stock-form">Confirm and save</button>
-    <a href="{{ url_for('stock.edit', stock_id=stock.id) }}">Cancel</a></p>
+{% if changes %}
+<div class="flash changes-box">
+  {% if changes.rows %}<p><strong>Allergen changes</strong></p>
+  {{ allergen_changes(changes.rows) }}{% if changes.more %}<p class="muted">and {{ changes.more }} more</p>{% endif %}
+  {% else %}<p>No allergens changed.</p>{% endif %}
 </div>
 {% endif %}
+{{ reprint_box(to_print) }}
 
 <div class="layout">
 <form method="post" class="form main" id="stock-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  {% if impact %}<input type="hidden" name="confirmed" value="1">{% endif %}
+  {% if request.values.get('from') == 'review' %}<input type="hidden" name="from" value="review"><input type="hidden" name="skip" value="{{ request.values.get('skip', '') }}">{% endif %}
   <fieldset class="bare"{{ " disabled" if not can_edit() }}>
   <div class="grid2">
     <label>Name <input name="name" value="{{ stock.name or '' }}" required></label>
@@ -49,8 +50,8 @@
       <thead><tr><th>Ingredient</th>{% for a in allergens %}<th class="rot"><span>{{ a.short_name }}</span></th>{% endfor %}</tr></thead>
       <tbody>
       {% for ing in stock.ingredients %}{% set pos = loop.index0 %}{% set tagged = ing.allergens | map(attribute='id') | list %}
-        <tr><td><input class="ing-text" name="ing-text-{{ pos }}" value="{{ ing.text }}" aria-label="Ingredient {{ loop.index }}"></td>
-        {% for a in allergens %}<td><input type="checkbox" name="tag-{{ pos }}" value="{{ a.id }}" title="{{ a.name }}" {{ 'checked' if a.id in tagged }}></td>{% endfor %}</tr>
+        <tr><td><input class="ing-text" name="ing-text-{{ pos }}" value="{{ ing.text }}" aria-label="Ingredient {{ loop.index }}">{% if can_edit() %}<button type="button" class="link-button tags-toggle" onclick="this.closest('tr').classList.toggle('show-all'); this.textContent = this.closest('tr').classList.contains('show-all') ? 'Done' : 'Change tags';">Change tags</button>{% endif %}</td>
+        {% for a in allergens %}<td><label class="tagbox" title="{{ a.name }}"><input type="checkbox" name="tag-{{ pos }}" value="{{ a.id }}" {{ 'checked' if a.id in tagged }}><span class="tag-name">{{ a.short_name }}</span></label></td>{% endfor %}</tr>
       {% endfor %}
       </tbody>
     </table>
@@ -70,7 +71,7 @@
 
   <label>Notes <textarea name="notes" rows="2">{{ stock.notes or '' }}</textarea></label>
   </fieldset>
-  <div>{% if can_edit() %}<button class="primary">Save</button> {% endif %}<a href="{{ url_for('stock.index') }}">Back to stock items</a></div>
+  <div class="form-actions">{% if can_edit() %}<button class="primary">Save</button> {% endif %}<a href="{{ url_for('stock.index') }}">Back to stock items</a></div>
 </form>
 
 {% if not is_new %}

@@ -43,19 +43,15 @@ def test_stock_tag_grid_edit(logged_in, db, allergen):
     assert "may contain Milk but isn" in r.get_data(as_text=True)
 
 
-def test_used_stock_needs_confirmation_and_cannot_be_archived(logged_in, db):
+def test_used_stock_saves_straight_away_and_cannot_be_archived(logged_in, db):
     create_stock(logged_in, "Bun", "Wheat flour")
     bun = stock_by_name(db, "Bun")
     logged_in.post("/menu/new", data={"name": "Burger", "component": [str(bun.id), ""]})
     item = db.session.scalar(db.select(MenuItem).where(MenuItem.name == "Burger"))
     assert item.stock_items == [bun]
 
-    r = logged_in.post(f"/stock/{bun.id}", data={"name": "Bun", "ingredients_text": "Wheat flour, Sesame", "supplier": "X"})
-    assert b"This change affects 1 menu item" in r.data
-    db.session.expire_all()
-    assert len(stock_by_name(db, "Bun").ingredients) == 1  # not saved yet
-
-    logged_in.post(f"/stock/{bun.id}", data={"name": "Bun", "ingredients_text": "Wheat flour, Sesame", "confirmed": "1"})
+    r = logged_in.post(f"/stock/{bun.id}", data={"name": "Bun", "ingredients_text": "Wheat flour, Sesame"})
+    assert r.status_code == 302
     db.session.expire_all()
     assert len(stock_by_name(db, "Bun").ingredients) == 2
 
@@ -199,24 +195,6 @@ def test_comma_in_grid_wording_survives_textbox_edit(logged_in, db, allergen):
     s = stock_by_name(db, "Sauce")
     assert [i.text for i in s.ingredients] == ["Water", "Spice mix, ground", "Salt"]
     assert [a.code for a in s.ingredients[1].allergens] == ["celery"]
-
-
-def test_confirm_page_shows_the_new_values(logged_in, db):
-    create_stock(logged_in, "Bun", "Wheat flour")
-    bun = stock_by_name(db, "Bun")
-    logged_in.post("/menu/new", data={"name": "Burger", "component": [str(bun.id), ""]})
-    r = logged_in.post(f"/stock/{bun.id}", data={
-        "name": "Bun", "ingredients_text": "Wheat flour, Sesame seeds", "notes": "New recipe"})
-    html = r.get_data(as_text=True)
-    assert "This change affects 1 menu item" in html
-    main_form = html.split('class="form main"', 1)[1]
-    assert "Wheat flour, Sesame seeds</textarea>" in main_form
-    assert "New recipe" in main_form
-    assert 'name="confirmed" value="1"' in main_form  # the lower Save confirms too
-    db.session.expire_all()
-    bun = stock_by_name(db, "Bun")
-    assert [i.text for i in bun.ingredients] == ["Wheat flour"]  # nothing saved yet
-    assert bun.notes is None
 
 
 def test_dashboard_has_fsa_alerts_widget(logged_in):

@@ -13,7 +13,7 @@ VIEWER_POSTS = {"auth.login", "auth.logout", "auth.change_password"}
 # Pages a viewer may not even open.
 ADMIN_BLUEPRINTS = {"users"}
 ADMIN_PAGES = {"admin.settings", "admin.keywords", "admin.print_all", "main.audit",
-               "stock.new", "menu.new", "outlets.new", "suppliers.new"}
+               "stock.new", "stock.review", "menu.new", "outlets.new", "suppliers.new"}
 
 
 def viewer_may(endpoint: str | None, method: str) -> bool:

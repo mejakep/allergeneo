@@ -33,3 +33,29 @@
 {% macro ingredient_list(lines, phrases) -%}
   {% for line in lines %}{{ stock_ingredients(line.stock, phrases) }}{% for eq in line.cooked_in %}{% if eq.medium %}, {{ 'fried in' if eq.kind == 'fryer' else 'cooked in' }} {{ stock_ingredients(eq.medium, phrases) }}{% endif %}{% endfor %}{{ '; ' if not loop.last else '.' }}{% endfor %}
 {%- endmacro %}
+
+{% macro reprint_box(outlets) -%}{% if outlets and can_edit() %}
+  <div class="reprint" data-reprint>
+    <p><strong>{{ outlets | length }} outlet{{ 's' if outlets | length != 1 }} to reprint.</strong>
+      {{ outlets | map(attribute='name') | join(', ') }} {{ 'has' if outlets | length == 1 else 'have' }} changed since last printed.</p>
+    <form method="post" action="{{ url_for('admin.print_all') }}" target="_blank" class="inline-form"
+          onsubmit="this.closest('[data-reprint]').querySelector('.reprint-done').hidden = false;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="format" value="pdf">
+      {% for o in outlets %}<input type="hidden" name="outlet" value="{{ o.id }}">{% endfor %}
+      <button class="primary">Print {{ 'it' if outlets | length == 1 else 'them' }} now</button>
+      <a href="{{ url_for('admin.print_all') }}">Print page</a>
+    </form>
+    <p class="reprint-done hint" hidden>Opening one PDF with each outlet's matrix and ingredients in a new tab. They'll show as up to date once it opens.</p>
+  </div>
+{% endif %}{%- endmacro %}
+
+{% macro allergen_changes(changes) -%}
+  <ul class="changes">
+  {% for item, outlets, parts in changes[:25] %}
+    <li><strong>{{ item }}</strong>{% if outlets %} <span class="muted">at {{ outlets | join(', ') }}</span>{% endif %}:
+      {% for label, names in parts %}{{ label }} <strong>{{ names | join(', ') }}</strong>{{ '; ' if not loop.last }}{% endfor %}</li>
+  {% endfor %}
+  {% if changes | length > 25 %}<li class="muted">and {{ changes | length - 25 }} more</li>{% endif %}
+  </ul>
+{%- endmacro %}

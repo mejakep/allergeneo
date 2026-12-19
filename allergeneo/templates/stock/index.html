@@ -4,10 +4,15 @@
 {% block content %}
 <div class="page-head">
   <h1>Stock items</h1>
-  {% if can_edit() %}<a class="button primary" href="{{ url_for('stock.new') }}">New stock item</a>{% endif %}
+  {% if can_edit() %}<div><a class="button secondary" href="{{ url_for('stock.review') }}">Review spec checks</a>
+    <a class="button primary" href="{{ url_for('stock.new') }}">New stock item</a></div>{% endif %}
 </div>
-<form class="filters" method="get">
+{% set active = [allergen_id, stale, problems, show != 'active'] | select | list | length %}
+<form class="filters{{ ' open' if active }}" method="get">
   <input type="search" name="q" value="{{ q }}" placeholder="Search name, supplier or code">
+  <button type="button" class="secondary filter-toggle" aria-expanded="{{ 'true' if active else 'false' }}"
+          onclick="this.setAttribute('aria-expanded', this.form.classList.toggle('open'))">Filters{% if active %} ({{ active }}){% endif %}</button>
+  <div class="more-filters">
   <select name="allergen">
     <option value="">Any allergen</option>
     {% for a in allergens %}<option value="{{ a.id }}" {{ 'selected' if allergen_id == a.id }}>{{ a.name }}</option>{% endfor %}
@@ -22,18 +27,19 @@
     <option value="empty" {{ 'selected' if problems == 'empty' }}>No ingredients</option>
   </select>
   {{ show_filter(show) }}
+  </div>
   <button class="secondary">Filter</button>
 </form>
-<table class="list">
+<table class="list stack">
   <thead><tr><th>Name</th><th>Supplier</th><th>Contains</th><th>May contain</th><th>Last checked</th></tr></thead>
   <tbody>
   {% for s in items %}
     <tr class="{{ 'archived' if s.archived }}">
       <td><a href="{{ url_for('stock.edit', stock_id=s.id) }}">{{ s.name }}</a></td>
-      <td>{{ s.supplier.name if s.supplier else '' }}</td>
-      <td>{{ allergen_badges(contains(s), 'contains') }}</td>
-      <td>{{ allergen_badges(s.may_contain, 'may') }}</td>
-      <td>{{ s.last_checked.strftime('%d %b %Y') if s.last_checked else 'Never' }}</td>
+      <td data-label="Supplier">{{ s.supplier.name if s.supplier else '' }}</td>
+      <td data-label="Contains">{{ allergen_badges(contains(s), 'contains') }}</td>
+      <td data-label="May contain">{{ allergen_badges(s.may_contain, 'may') }}</td>
+      <td data-label="Last checked">{{ s.last_checked.strftime('%d %b %Y') if s.last_checked else 'Never' }}</td>
     </tr>
   {% else %}
     <tr><td colspan="5" class="muted">No stock items match.</td></tr>

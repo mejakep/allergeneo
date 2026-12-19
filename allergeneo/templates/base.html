@@ -7,6 +7,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
   <script src="{{ url_for('static', filename='combo.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='search.js') }}" defer></script>
 </head>
 <body>
   {% if current_user.is_authenticated %}
@@ -15,16 +16,27 @@
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"
             onclick="const o = document.body.classList.toggle('nav-open'); this.setAttribute('aria-expanded', o);">
       <span aria-hidden="true">&#9776;</span> Menu</button>
+    <form class="site-search" action="{{ url_for('main.search') }}" method="get" role="search">
+      <input type="search" name="q" placeholder="Search" aria-label="Search outlets, menu items, stock and suppliers"
+             autocomplete="off" aria-expanded="false" value="{{ request.args.get('q', '') if request.endpoint == 'main.search' else '' }}">
+      <ul class="search-list combo-list" role="listbox" hidden></ul>
+    </form>
     <nav id="site-nav">
-      <a href="{{ url_for('stock.index') }}">Stock items</a>
-      <a href="{{ url_for('menu.index') }}">Menu items</a>
-      <a href="{{ url_for('suppliers.index') }}">Suppliers</a>
       <a href="{{ url_for('outlets.index') }}">Outlets</a>
+      <a href="{{ url_for('menu.index') }}">Menu items</a>
+      <a href="{{ url_for('stock.index') }}">Stock items</a>
+      <a href="{{ url_for('suppliers.index') }}">Suppliers</a>
       {% if current_user.is_admin %}
       <a href="{{ url_for('admin.print_all') }}">Print</a>
-      <a href="{{ url_for('main.audit') }}">Audit log</a>
-      <a href="{{ url_for('users.index') }}">Users</a>
-      <a href="{{ url_for('admin.settings') }}">Settings</a>
+      <details class="nav-more">
+        <summary>Admin</summary>
+        <div class="nav-menu">
+          <a href="{{ url_for('main.audit') }}">Audit log</a>
+          <a href="{{ url_for('users.index') }}">Users</a>
+          <a href="{{ url_for('admin.settings') }}">Settings</a>
+          <a href="{{ url_for('admin.keywords') }}">Allergen keywords</a>
+        </div>
+      </details>
       {% endif %}
     </nav>
     <div class="account">
@@ -45,6 +57,12 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="footer">Allergeneo {{ app_version }}</footer>
+  <script>
+  // Close the Admin menu when clicking elsewhere.
+  document.addEventListener("click", (e) => {
+    document.querySelectorAll("details.nav-more[open]").forEach((d) => { if (!d.contains(e.target)) d.open = false; });
+  });
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

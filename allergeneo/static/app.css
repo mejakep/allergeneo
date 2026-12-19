@@ -118,10 +118,9 @@ dialog input, dialog textarea { width: 100%; }
 .key-mark.may_contain { background: #ffc94d; color: #4a3500; }
 a.card { color: inherit; text-decoration: none; }
 a.card:hover { border-color: var(--brand); }
-.dash { margin-top: 20px; align-items: start; }
+.dash { align-items: start; }
 .panel { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 4px 18px 10px; }
 .panel h2 { font-size: 17px; }
-.cards + .panel, .dash + .panel, .panel + .panel { margin-top: 20px; }
 ul.fsa-list { list-style: none; padding: 0; margin: 0; }
 ul.fsa-list li { padding: 6px 0; border-top: 1px solid var(--line); }
 ul.fsa-list li:first-child { border-top: 0; }
@@ -138,6 +137,95 @@ table.recent tr:first-child td { border-top: 0; }
 fieldset.bare { display: contents; }
 fieldset[disabled] input, fieldset[disabled] textarea, fieldset[disabled] select { background: #f4f5f7; color: inherit; }
 
+/* Reprinting: the prompt after a change, and the print page. */
+.reprint { background: #fff4d6; border: 1px solid #e9c46a; border-radius: 8px; padding: 10px 16px; margin: 12px 0 16px; }
+.reprint p { margin: 4px 0; }
+.reprint .inline-form { margin: 8px 0 4px; }
+.changes-box p { margin: 2px 0; }
+ul.changes { margin: 4px 0 4px; padding-left: 20px; }
+ul.changes li { margin: 2px 0; }
+a.button.secondary { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; color: var(--ink); }
+a.button.secondary:hover, button.secondary:hover { border-color: var(--brand); }
+.pill { display: inline-block; font-size: 12px; border-radius: 999px; padding: 1px 9px; margin-left: 6px; background: #eef1f4; color: var(--muted); vertical-align: 1px; }
+.pill-warn { background: #fff0c2; color: #6b4a00; }
+.pill-ok { background: #e3f4e5; color: #1e5b2a; }
+.print-now { margin-bottom: 8px; }
+.print-now h2 { margin-top: 14px; }
+ul.outlet-status { list-style: none; padding: 0; margin: 0 0 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+ul.outlet-status li { display: flex; justify-content: space-between; align-items: center; gap: 8px 16px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); }
+ul.outlet-status li:first-child { border-top: 0; }
+ul.outlet-status .actions { display: flex; gap: 12px; align-items: center; }
+
+/* Top-bar search and the Admin menu. */
+.site-search { position: relative; margin: 0; }
+.site-search input { width: 220px; padding: 6px 10px; border: 0; border-radius: 6px; background: rgba(255,255,255,.95); color: var(--ink); }
+.site-search .search-list { left: 0; right: auto; width: min(440px, calc(100vw - 32px)); max-height: min(420px, 70vh); color: var(--ink); }
+.search-list li.search-kind { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 8px 10px 2px; cursor: default; }
+.search-list li.search-kind:hover { background: none; }
+.search-list li.search-row { padding: 0; }
+.search-list li.search-row a { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; color: var(--ink); text-decoration: none; flex: 1; }
+ul.results { list-style: none; padding: 0; margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+ul.results li { padding: 8px 14px; border-top: 1px solid var(--line); }
+ul.results li:first-child { border-top: 0; }
+details.nav-more { position: relative; }
+details.nav-more summary { cursor: pointer; list-style: none; }
+details.nav-more summary::-webkit-details-marker { display: none; }
+details.nav-more summary::after { content: " \25BE"; font-size: 12px; }
+details.nav-more .nav-menu { position: absolute; z-index: 30; top: calc(100% + 10px); left: -12px; min-width: 190px; background: var(--brand); border-radius: 0 0 8px 8px; padding: 4px 0; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
+details.nav-more .nav-menu a { display: block; padding: 8px 14px; }
+details.nav-more .nav-menu a:hover { background: rgba(255,255,255,.12); }
+
+/* Dashboard */
+.dash-stack { display: grid; gap: 20px; }
+.dash-stack > h1 { margin: 0; }
+.dash-stack section { margin: 0; }
+.tasks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.task { background: #fff; border: 1px solid var(--line); border-top: 4px solid var(--brand); border-radius: 8px; padding: 4px 18px 14px; display: flex; flex-direction: column; gap: 10px; }
+.task > a { font-size: 14px; }
+.task button.primary { width: 100%; }
+.task h2 { margin: 12px 0 0; font-size: 17px; }
+.task p { margin: 0; }
+.task form { margin: 0; }
+.viewer-docs { margin-top: 12px; }
+
+/* Outlet page: one section at a time, equipment as summaries. */
+nav.tabs a { text-decoration: none; padding: 4px 2px; border-bottom: 3px solid transparent; }
+nav.tabs a.active { border-bottom-color: var(--brand); font-weight: 600; color: var(--ink); }
+nav.tabs { padding-bottom: 0; }
+details.equipment-item { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 10px; }
+details.equipment-item > summary { cursor: pointer; padding: 10px 14px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; list-style: none; }
+details.equipment-item > summary::-webkit-details-marker { display: none; }
+details.equipment-item > summary .eq-name { font-weight: 600; }
+details.equipment-item > summary .eq-edit { margin-left: auto; color: var(--brand); text-decoration: underline; }
+details.equipment-item[open] > summary .eq-edit { visibility: hidden; }
+details.equipment-item.add > summary .eq-name { color: var(--brand); }
+details.equipment-item.add > summary .eq-name::before { content: "+ "; }
+details.equipment-item form.equipment { border: 0; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; margin: 0; }
+input.check-filter { width: min(320px, 100%); margin: 4px 0; }
+.flash-target { outline: 3px solid #e9c46a; outline-offset: 4px; border-radius: 6px; }
+
+/* Filters: extra ones fold behind a button on phones. */
+.filter-toggle { display: none; }
+.more-filters { display: contents; }
+/* Tag grid ticks: the allergen name is read out on desktop and shown on phones. */
+label.tagbox { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+button.link-button { background: none; border: 0; padding: 0; color: var(--brand); text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; }
+.tags-toggle { display: none; }
+.tag-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Matrix and tag grid: the first column stays put when scrolling sideways. */
+table.matrix td:first-child, table.matrix th:first-child,
+table.tag-grid td:first-child, table.tag-grid th:first-child { position: sticky; left: 0; z-index: 1; background: #fff; }
+table.matrix tr.cat td:first-child { background: #eef1f4; }
+table.matrix td:first-child, table.tag-grid td:first-child { box-shadow: 1px 0 0 var(--line); }
+/* Save stays in reach on long forms. */
+.form-actions { position: sticky; bottom: 0; z-index: 5; background: var(--bg); padding: 10px 0; border-top: 1px solid var(--line);
+                display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+/* Spec review */
+.review-card h2 { font-size: 20px; }
+.review-card h3 { font-size: 15px; margin: 12px 0 4px; }
+.review-actions { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; margin: 14px 0 6px; }
+
 /* ---- Small screens: usable on phones and tablets, not mobile-first ---- */
 img, input, select, textarea { max-width: 100%; }
 fieldset { min-width: 0; }
@@ -145,9 +233,17 @@ fieldset { min-width: 0; }
 .layout > *, .grid2 > *, .grid3 > * { min-width: 0; }
 
 @media (max-width: 1080px) {
-  /* Collapse the nav behind a Menu button. */
+  /* Collapse the nav behind a Menu button. The search box stays visible. */
   .topbar { flex-wrap: wrap; gap: 0 12px; padding: 8px 16px; }
   .brand { flex: 1; padding: 6px 0; }
+  .site-search { order: 3; flex-basis: 100%; padding: 4px 0 6px; }
+  .site-search input { width: 100%; }
+  .site-search .search-list { left: 0; right: 0; width: auto; }
+  .topbar nav { order: 4; }
+  .topbar .account { order: 5; }
+  details.nav-more .nav-menu { position: static; box-shadow: none; padding: 0 0 0 14px; background: none; }
+  body.nav-open details.nav-more summary { padding: 10px 2px; border-top: 1px solid rgba(255,255,255,.15); }
+  body.nav-open details.nav-more .nav-menu a { padding: 10px 2px; border-top: 1px solid rgba(255,255,255,.15); }
   .menu-toggle { display: inline-flex; gap: 6px; align-items: center; background: transparent; color: #fff;
                  border: 1px solid rgba(255,255,255,.5); border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
   .topbar nav, .topbar .account { display: none; flex-basis: 100%; }
@@ -159,6 +255,7 @@ fieldset { min-width: 0; }
 
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
+  .tasks { grid-template-columns: minmax(0, 1fr); }
   .grid2.dash { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -188,4 +285,36 @@ fieldset { min-width: 0; }
   nav.tabs { flex-wrap: wrap; gap: 6px 14px; }
   dialog form.form { padding: 16px; }
   .narrow { margin: 24px auto; }
+
+  /* Lists become cards. */
+  table.list.stack { display: block; overflow: visible; border: 0; background: none; }
+  table.list.stack thead { display: none; }
+  table.list.stack tbody { display: grid; gap: 8px; }
+  table.list.stack tr { display: block; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  table.list.stack td { display: block; border: 0; padding: 2px 0; }
+  table.list.stack td:first-child { font-size: 16px; font-weight: 600; padding-bottom: 4px; }
+  table.list.stack td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-size: 13px; }
+  table.list.stack td:empty { display: none; }
+  /* Filters */
+  .filters .filter-toggle { display: inline-block; flex: 0 0 auto; }
+  .filters .more-filters { display: none; }
+  .filters.open .more-filters { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; order: 5; }
+  .filters.open .more-filters > * { flex: 1 1 140px; }
+  .filters > input[type=search] { flex: 1 1 100%; }
+  /* Tag grid: one card per ingredient, allergens as tappable chips. */
+  table.tag-grid { display: block; width: 100%; }
+  table.tag-grid thead { display: none; }
+  table.tag-grid tbody { display: grid; gap: 10px; }
+  table.tag-grid tr { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+  table.tag-grid td { border: 0; padding: 0; }
+  table.tag-grid td:first-child { flex-basis: 100%; position: static; box-shadow: none; }
+  table.tag-grid input.ing-text { min-width: 0; width: 100%; }
+  label.tagbox { gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 400; }
+  label.tagbox .tag-name { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  label.tagbox:has(input:checked) { background: #c62828; border-color: #c62828; color: #fff; }
+  /* Only ticked allergens show until "Change tags" is tapped. */
+  table.tag-grid td:first-child { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  .tags-toggle { display: inline; }
+  table.tag-grid tr:not(.show-all) td:not(:first-child):not(:has(input:checked)) { display: none; }
+  .checks label.check { padding: 4px 0; }
 }

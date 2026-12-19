@@ -97,6 +97,38 @@ def render_pdf(outlet: Outlet, kind: str) -> tuple[bytes, str]:
     return pdf, ref
 
 
+def combined_pdf(outlets: list[Outlet], kinds=("matrix", "ingredients"), record: bool = True) -> bytes:
+    """One PDF holding each outlet's documents in turn, so a reprint is a
+    single file to open and print. Pages keep their own orientation."""
+    from weasyprint import HTML
+
+    rendered = []
+    for outlet in outlets:
+        for kind in kinds:
+            html, ref = render_html(outlet, kind)
+            rendered.append(HTML(string=html, base_url=current_app.static_folder).render())
+            if record:
+                record_print(outlet, kind, ref)
+    pages = [page for doc in rendered for page in doc.pages]
+    pdf = rendered[0].copy(pages).write_pdf()
+    if record:
+        db.session.commit()
+    return pdf
+
+
+def needs_print(outlet: Outlet) -> bool:
+    """True when what the outlet's documents show differs from what an
+    admin last printed (or it has never been printed). Outlets with an
+    empty menu have nothing to print."""
+    if outlet.archived or not any(not m.archived for m in outlet.menu_items):
+        return False
+    return content_fingerprint(outlet) != last_printed_ref(outlet)
+
+
+def outlets_to_print(outlets) -> list[Outlet]:
+    return sorted((o for o in outlets if needs_print(o)), key=lambda o: o.name.lower())
+
+
 def filename(outlet: Outlet, kind: str) -> str:
     safe = "".join(c if c.isalnum() else "-" for c in outlet.name).strip("-").lower() or f"outlet-{outlet.id}"
     return f"{safe}-{kind}.pdf"

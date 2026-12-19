@@ -1,22 +1,45 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<div class="page-head">
-  <h1>Dashboard</h1>
-  {% if can_edit() %}
-  <div>
-    <a class="button primary" href="{{ url_for('stock.new') }}">New stock item</a>
-    <a class="button primary" href="{{ url_for('menu.new') }}">New menu item</a>
-    <a class="button primary" href="{{ url_for('admin.print_all') }}">Print documents</a>
-  </div>
-  {% endif %}
-</div>
-<div class="cards">
-  <a class="card" href="{{ url_for('stock.index') }}"><div class="num">{{ counts.stock }}</div><div>Stock items</div></a>
-  <a class="card" href="{{ url_for('menu.index') }}"><div class="num">{{ counts.menu }}</div><div>Menu items</div></a>
-  <a class="card" href="{{ url_for('outlets.index') }}"><div class="num">{{ counts.outlets }}</div><div>Outlets</div></a>
-</div>
+<div class="dash-stack">
 {% if can_edit() %}
+<h1>Dashboard</h1>
+<div class="tasks">
+  <section class="task">
+    <h2>Stock items</h2>
+    <div class="combo" data-source="stock-options" data-go="{{ url_for('stock.edit', stock_id=0) }}">
+      <input type="hidden" value="">
+      <input type="text" class="combo-input" placeholder="Find a stock item" autocomplete="off" aria-label="Find a stock item">
+    </div>
+    <a href="{{ url_for('stock.new') }}">New stock item</a>
+  </section>
+  <section class="task">
+    <h2>Outlet menus</h2>
+    <div class="combo" data-source="outlet-options" data-go="{{ url_for('outlets.show', outlet_id=0) }}#menu">
+      <input type="hidden" value="">
+      <input type="text" class="combo-input" placeholder="Find an outlet" autocomplete="off" aria-label="Find an outlet's menu">
+    </div>
+    <a href="{{ url_for('menu.new') }}">New menu item</a>
+  </section>
+  <section class="task">
+    <h2>Print</h2>
+    {% if to_print %}
+    <form method="post" action="{{ url_for('admin.print_all') }}" target="_blank">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="only" value="changed"><input type="hidden" name="format" value="pdf">
+      <button class="primary" title="{{ to_print | map(attribute='name') | join(', ') }}">Print {{ to_print | length }} changed outlet{{ 's' if to_print | length != 1 }}</button>
+    </form>
+    {% else %}
+    <p class="muted">All up to date</p>
+    {% endif %}
+    <div class="combo" data-source="outlet-options" data-go="{{ url_for('outlets.show', outlet_id=0) }}#print">
+      <input type="hidden" value="">
+      <input type="text" class="combo-input" placeholder="Reprint an outlet" autocomplete="off" aria-label="Reprint an outlet">
+    </div>
+    <a href="{{ url_for('admin.print_all') }}">All outlets</a>
+  </section>
+</div>
+
 <div class="grid2 dash">
   <section class="panel">
     <h2>Needs attention</h2>
@@ -39,29 +62,40 @@
   </section>
 </div>
 {% else %}
+<h1>Dashboard</h1>
 <section class="panel">
   <h2>Outlet documents</h2>
-  <p class="muted">You have view-only access. Open an outlet to see its allergen matrix and ingredients, or open its documents here.</p>
-  <div class="scroll">
-  <table class="list">
-    <tbody>
-    {% for o in outlets %}
-      <tr><td><a href="{{ url_for('outlets.show', outlet_id=o.id) }}">{{ o.name }}</a>{% if o.site %} <span class="muted">{{ o.site }}</span>{% endif %}</td>
-        <td class="actions"><a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='matrix') }}" target="_blank">Matrix PDF</a>
-          <a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='ingredients') }}" target="_blank">Ingredients PDF</a></td></tr>
-    {% else %}<tr><td class="muted">No outlets yet.</td></tr>{% endfor %}
-    </tbody>
-  </table>
+  <div class="combo" data-source="outlet-options" data-go="{{ url_for('outlets.show', outlet_id=0) }}">
+    <input type="hidden" value="">
+    <input type="text" class="combo-input" placeholder="Find an outlet" autocomplete="off" aria-label="Find an outlet">
   </div>
+  <ul class="outlet-status viewer-docs">
+    {% for o in outlets %}
+      <li><div class="who"><a href="{{ url_for('outlets.show', outlet_id=o.id) }}"><strong>{{ o.name }}</strong></a>{% if o.site %} <span class="muted">{{ o.site }}</span>{% endif %}</div>
+        <div class="actions"><a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='matrix') }}" target="_blank">Matrix PDF</a>
+          <a href="{{ url_for('admin.outlet_pdf', outlet_id=o.id, kind='ingredients') }}" target="_blank">Ingredients PDF</a></div></li>
+    {% else %}<li class="muted">No outlets yet.</li>{% endfor %}
+  </ul>
 </section>
 {% endif %}
 <section class="panel fsa-alerts" data-limit="3" aria-live="polite">
   <h2>Latest FSA allergy alerts</h2>
   <p class="fsa-status muted">Loading alerts from the Food Standards Agency…</p>
   <ul class="fsa-list"></ul>
-  <p class="muted small">Undeclared allergens in products sold in the UK. Check whether any affect your stock.
-    <a href="https://alerts.food.gov.uk/news-alerts" target="_blank" rel="noopener noreferrer">All alerts on food.gov.uk</a></p>
+  <p class="small"><a href="https://alerts.food.gov.uk/news-alerts" target="_blank" rel="noopener noreferrer">All alerts on food.gov.uk</a></p>
 </section>
+</div>
+<script type="application/json" id="stock-options">{{ stock_options | tojson }}</script>
+<script type="application/json" id="outlet-options">{{ outlet_options | tojson }}</script>
 {% endblock %}
 
-{% block scripts %}<script src="{{ url_for('static', filename='fsa-alerts.js') }}" defer></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='fsa-alerts.js') }}" defer></script>
+<script>
+// Picking from a task's search goes straight to that record.
+document.addEventListener("combo:change", (e) => {
+  const go = e.target.dataset.go;
+  if (go && e.detail.id) window.location = go.replace("/0", "/" + encodeURIComponent(e.detail.id));
+});
+</script>
+{% endblock %}

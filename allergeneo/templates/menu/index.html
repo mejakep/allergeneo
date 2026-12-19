@@ -6,8 +6,12 @@
   <h1>Menu items</h1>
   {% if can_edit() %}<a class="button primary" href="{{ url_for('menu.new') }}">New menu item</a>{% endif %}
 </div>
-<form class="filters" method="get">
+{% set active = [category, allergen_id, show != 'active'] | select | list | length %}
+<form class="filters{{ ' open' if active }}" method="get">
   <input type="search" name="q" value="{{ q }}" placeholder="Search name">
+  <button type="button" class="secondary filter-toggle" aria-expanded="{{ 'true' if active else 'false' }}"
+          onclick="this.setAttribute('aria-expanded', this.form.classList.toggle('open'))">Filters{% if active %} ({{ active }}){% endif %}</button>
+  <div class="more-filters">
   <select name="category">
     <option value="">Any category</option>
     {% for c in categories %}<option {{ 'selected' if category == c }}>{{ c }}</option>{% endfor %}
@@ -17,18 +21,19 @@
     {% for a in allergens %}<option value="{{ a.id }}" {{ 'selected' if allergen_id == a.id }}>{{ a.name }}</option>{% endfor %}
   </select>
   {{ show_filter(show) }}
+  </div>
   <button class="secondary">Filter</button>
 </form>
-<table class="list">
+<table class="list stack">
   <thead><tr><th>Name</th><th>Category</th><th>Contains</th><th>May contain</th><th>Outlets</th></tr></thead>
   <tbody>
   {% for m in items %}{% set p = profiles[m.id] %}
     <tr class="{{ 'archived' if m.archived }}">
       <td><a href="{{ url_for('menu.edit', item_id=m.id) }}">{{ m.name }}</a></td>
-      <td>{{ m.category or '' }}</td>
-      <td>{{ allergen_badges(p.contains_list, 'contains') }}</td>
-      <td>{{ allergen_badges(p.may_contain_list, 'may') }}</td>
-      <td>{{ m.outlets | rejectattr('archived') | list | length }}</td>
+      <td data-label="Category">{{ m.category or '' }}</td>
+      <td data-label="Contains">{{ allergen_badges(p.contains_list, 'contains') }}</td>
+      <td data-label="May contain">{{ allergen_badges(p.may_contain_list, 'may') }}</td>
+      <td data-label="Outlets">{{ m.outlets | rejectattr('archived') | list | length }}</td>
     </tr>
   {% else %}
     <tr><td colspan="5" class="muted">No menu items match.</td></tr>
