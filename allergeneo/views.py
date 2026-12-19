@@ -29,7 +29,7 @@ def dashboard():
         (sum(1 for s in stock if not s.ingredients),
          "stock item{s} with no ingredients", url_for("stock.index", problems="empty")),
         (sum(1 for s in stock if s.last_checked is None or s.last_checked < cutoff),
-         "stock item{s} not checked against the supplier spec for a year", url_for("stock.index", stale=12)),
+         "stock item{s} not checked against the supplier spec for a year", url_for("stock.review")),
         (sum(1 for o in outlets if not o.menu_items),
          "outlet{s} with nothing on the menu", url_for("outlets.index")),
     ]

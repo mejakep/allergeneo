@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import allergen_badges %}
+{% block title %}Review spec checks{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Review spec checks</h1>
+  <a href="{{ url_for('stock.index') }}">Stock items</a>
+</div>
+<p class="muted">Stock items not checked against the supplier's current spec for {{ months }} months, oldest first.
+  Compare each one with the supplier's spec or the label on the latest delivery.</p>
+
+{% if stock %}
+<p><strong>{{ remaining }} to review</strong>{% if skipped %} <span class="muted">({{ skipped | length }} skipped for now)</span>{% endif %}</p>
+<section class="panel review-card">
+  <h2>{{ stock.name }}</h2>
+  <p class="muted">Last checked {{ stock.last_checked.strftime('%d %b %Y') if stock.last_checked else 'never' }}{% if stock.product_code %} · Product code {{ stock.product_code }}{% endif %}</p>
+  {% if stock.supplier %}
+  <p><strong>{{ stock.supplier.name }}</strong>
+    {% if stock.supplier.phone %} · <a href="tel:{{ stock.supplier.phone | replace(' ', '') }}">{{ stock.supplier.phone }}</a>{% endif %}
+    {% if stock.supplier.email %} · <a href="mailto:{{ stock.supplier.email }}">{{ stock.supplier.email }}</a>{% endif %}
+    {% if stock.supplier.website %} · <a href="{{ stock.supplier.website if '://' in stock.supplier.website else 'https://' ~ stock.supplier.website }}" target="_blank" rel="noopener">Website</a>{% endif %}</p>
+  {% else %}<p class="muted">No supplier recorded.</p>{% endif %}
+  <h3>Ingredients</h3>
+  <p class="ingredients">{% for ing in stock.ingredients %}{{ render_ingredient(ing, phrases) }}{{ ', ' if not loop.last }}{% else %}<span class="warning">No ingredients recorded.</span>{% endfor %}</p>
+  <p><strong>Contains:</strong> {{ allergen_badges(contains, 'contains') or 'None' }}
+    &nbsp; <strong>May contain:</strong> {{ allergen_badges(stock.may_contain, 'may') or 'None' }}</p>
+  {% if used.live_menu_items %}<p class="muted">Used in {{ used.live_menu_items | length }} menu item{{ 's' if used.live_menu_items | length != 1 }} at {{ used.outlets | length }} outlet{{ 's' if used.outlets | length != 1 }}.</p>
+  {% else %}<p class="muted">Not on any live menu.</p>{% endif %}
+  <div class="review-actions">
+    <form method="post" action="{{ url_for('stock.confirm_checked', stock_id=stock.id) }}" class="inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="skip" value="{{ skipped | join(',') }}">
+      <button class="primary">Still correct</button>
+    </form>
+    <a class="button secondary" href="{{ url_for('stock.edit', stock_id=stock.id, **{'from': 'review', 'skip': skipped | join(',')}) }}">It's changed: update it</a>
+    <a href="{{ url_for('stock.review', skip=skip_next) }}">Skip for now</a>
+  </div>
+  <p class="hint">"Still correct" records today as the check date and changes nothing else.</p>
+</section>
+{% elif total %}
+<section class="panel"><h2>That's all for now</h2>
+  <p>You skipped {{ total }} item{{ 's' if total != 1 }}. <a href="{{ url_for('stock.review') }}">Start again</a> to go through {{ 'them' if total != 1 else 'it' }}.</p></section>
+{% else %}
+<section class="panel"><h2>All checked</h2>
+  <p>Every stock item has been checked against its supplier spec in the last {{ months }} months.</p></section>
+{% endif %}
+{% endblock %}

@@ -218,6 +218,11 @@ table.matrix td:first-child, table.tag-grid td:first-child { box-shadow: 1px 0 0
 .form-actions { position: sticky; bottom: 0; z-index: 5; background: var(--bg); padding: 10px 0; border-top: 1px solid var(--line);
                 display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 
+/* Spec review */
+.review-card h2 { font-size: 20px; }
+.review-card h3 { font-size: 15px; margin: 12px 0 4px; }
+.review-actions { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; margin: 14px 0 6px; }
+
 /* ---- Small screens: usable on phones and tablets, not mobile-first ---- */
 img, input, select, textarea { max-width: 100%; }
 fieldset { min-width: 0; }

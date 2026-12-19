@@ -232,6 +232,54 @@ def new():
     return _form_page(stock, True)
 
 
+REVIEW_DAYS = 365
+
+
+def overdue_stock() -> list[StockItem]:
+    """Active stock not checked against the supplier spec for a year, oldest first."""
+    cutoff = date.today() - timedelta(days=REVIEW_DAYS)
+    items = db.session.scalars(db.select(StockItem).where(
+        StockItem.archived.is_(False),
+        StockItem.last_checked.is_(None) | (StockItem.last_checked < cutoff)))
+    return sorted(items, key=lambda s: (s.last_checked or date.min, s.name.lower()))
+
+
+def _skipped() -> list[int]:
+    out = []
+    for part in (request.values.get("skip") or "").split(","):
+        if part.strip().isdigit():
+            out.append(int(part))
+    return out
+
+
+@bp.route("/review")
+def review():
+    """Step through overdue stock one at a time: confirm, update or skip."""
+    from .helpers import phrases_by_allergen, render_ingredient
+
+    overdue = overdue_stock()
+    skipped = _skipped()
+    queue = [s for s in overdue if s.id not in skipped]
+    stock = queue[0] if queue else None
+    used = where_used(stock) if stock else None
+    return render_template(
+        "stock/review.html", stock=stock, used=used, remaining=len(queue), total=len(overdue),
+        skipped=skipped, skip_next=",".join(str(i) for i in skipped + ([stock.id] if stock else [])),
+        contains=stock_contains(stock) if stock else [], render_ingredient=render_ingredient,
+        phrases=phrases_by_allergen(), months=REVIEW_DAYS // 30)
+
+
+@bp.route("/<int:stock_id>/confirm", methods=["POST"])
+def confirm_checked(stock_id: int):
+    """'Still correct': the supplier spec matches, so record today's check."""
+    stock = get_or_404(StockItem, stock_id)
+    stock.last_checked = date.today()
+    db.session.commit()
+    flash(f"Recorded {stock.name} as checked today.", "success")
+    skip = request.form.get("skip") or ""
+    return redirect(url_for("stock.review", skip=skip) if skip else url_for("stock.review"))
+
+
 @bp.route("/quick", methods=["POST"])
 def quick_add():
     """Create a stock item from the menu item form's pop-up; returns JSON."""
@@ -277,6 +325,8 @@ def edit(stock_id: int):
         _apply_form(stock)
         db.session.commit()
         flash(f"Saved {stock.name}.", "success")
+        if request.form.get("from") == "review":
+            return redirect(url_for("stock.review", skip=request.form.get("skip") or None))
         return redirect(url_for("stock.edit", stock_id=stock.id))
     return _form_page(stock, False)
 

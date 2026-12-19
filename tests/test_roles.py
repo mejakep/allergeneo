@@ -46,7 +46,7 @@ def test_viewer_can_look_at_everything_allergen_related(as_viewer, db):
 
 
 @pytest.mark.parametrize("url", ["/users/", "/users/new", "/users/1", "/settings", "/keywords", "/print",
-                                 "/audit", "/stock/new", "/menu/new", "/outlets/new", "/suppliers/new"])
+                                 "/audit", "/stock/new", "/stock/review", "/menu/new", "/outlets/new", "/suppliers/new"])
 def test_viewer_cannot_open_admin_pages(as_viewer, url):
     resp = as_(as_viewer).get(url)
     assert resp.status_code == 403
@@ -188,3 +188,17 @@ def test_viewer_pdf_does_not_count_as_a_print(as_viewer, app, db, admin):
 
 def test_viewer_dashboard_has_fsa_alerts_widget(as_viewer):
     assert 'class="panel fsa-alerts"' in as_(as_viewer).get("/").get_data(as_text=True)
+
+
+def test_viewer_can_search_and_print_both_without_logging(as_viewer, app, db, admin):
+    from allergeneo.models import AuditEntry, Outlet
+    from allergeneo.sample import seed_sample_data
+    seed_sample_data()
+    c = as_(as_viewer)
+    assert "Jukebox Diner" in c.get("/search?q=jukebox").get_data(as_text=True)
+    outlet = db.session.scalar(db.select(Outlet).where(Outlet.name == "Top Dogs"))
+    r = c.get(f"/outlets/{outlet.id}/both.pdf")
+    assert r.status_code == 200 and r.data[:4] == b"%PDF"
+    assert not db.session.scalars(db.select(AuditEntry).where(AuditEntry.action == "print")).all()
+    page = c.get(f"/outlets/{outlet.id}").get_data(as_text=True)
+    assert "to reprint" not in page and "Change tags" not in page

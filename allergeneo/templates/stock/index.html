@@ -4,7 +4,8 @@
 {% block content %}
 <div class="page-head">
   <h1>Stock items</h1>
-  {% if can_edit() %}<a class="button primary" href="{{ url_for('stock.new') }}">New stock item</a>{% endif %}
+  {% if can_edit() %}<div><a class="button secondary" href="{{ url_for('stock.review') }}">Review spec checks</a>
+    <a class="button primary" href="{{ url_for('stock.new') }}">New stock item</a></div>{% endif %}
 </div>
 {% set active = [allergen_id, stale, problems, show != 'active'] | select | list | length %}
 <form class="filters{{ ' open' if active }}" method="get">

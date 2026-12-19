@@ -242,3 +242,54 @@ def test_outlet_archive_lives_in_details(logged_in, db):
     page = logged_in.get(f"/outlets/{outlet.id}").get_data(as_text=True)
     head, rest = page.split('<nav class="tabs"', 1)
     assert "Archive" not in head and "Archive" in rest.split('<section id="details"', 1)[1]
+
+
+# ---- Phase 5: spec review ----
+
+def test_review_steps_through_overdue_stock(logged_in, db):
+    from datetime import date, timedelta
+    old, older = date.today() - timedelta(days=400), date.today() - timedelta(days=800)
+    db.session.add_all([StockItem(name="Fresh", last_checked=date.today()),
+                        StockItem(name="Old", last_checked=old),
+                        StockItem(name="Older", last_checked=older),
+                        StockItem(name="Never")])
+    db.session.commit()
+    page = logged_in.get("/stock/review").get_data(as_text=True)
+    assert "3 to review" in page and "<h2>Never</h2>" in page  # never checked comes first
+
+    never = stock_by_name(db, "Never")
+    r = logged_in.post(f"/stock/{never.id}/confirm", data={"skip": ""})
+    assert r.headers["Location"].endswith("/stock/review")
+    assert stock_by_name(db, "Never").last_checked == date.today()
+    page = logged_in.get("/stock/review").get_data(as_text=True)
+    assert "2 to review" in page and "<h2>Older</h2>" in page
+
+    older_id = stock_by_name(db, "Older").id
+    page = logged_in.get(f"/stock/review?skip={older_id}").get_data(as_text=True)
+    assert "<h2>Old</h2>" in page and "1 skipped for now" in page
+    assert stock_by_name(db, "Older").last_checked == older  # skipping changes nothing
+    entry = db.session.scalars(db.select(AuditEntry).where(AuditEntry.entity_id == never.id,
+                                                           AuditEntry.action == "update")).all()
+    assert entry and "last_checked" in entry[-1].after
+
+
+def test_review_done_and_update_returns_to_review(logged_in, db):
+    from datetime import date, timedelta
+    assert "All checked" in logged_in.get("/stock/review").get_data(as_text=True)
+    db.session.add(StockItem(name="Old", last_checked=date.today() - timedelta(days=400)))
+    db.session.commit()
+    old = stock_by_name(db, "Old")
+    page = logged_in.get(f"/stock/review?skip={old.id}").get_data(as_text=True)
+    assert "That's all for now" in page
+    page = logged_in.get(f"/stock/{old.id}?from=review&skip=").get_data(as_text=True)
+    assert 'name="from" value="review"' in page
+    r = logged_in.post(f"/stock/{old.id}", data={"name": "Old", "ingredients_text": "Flour",
+                                                 "last_checked": date.today().isoformat(), "from": "review"})
+    assert "/stock/review" in r.headers["Location"]
+
+
+def test_dashboard_links_overdue_to_review(logged_in, db):
+    from datetime import date, timedelta
+    db.session.add(StockItem(name="Old", last_checked=date.today() - timedelta(days=400)))
+    db.session.commit()
+    assert 'href="/stock/review"' in logged_in.get("/").get_data(as_text=True)

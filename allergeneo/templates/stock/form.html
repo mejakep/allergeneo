@@ -26,6 +26,7 @@
 <form method="post" class="form main" id="stock-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if impact %}<input type="hidden" name="confirmed" value="1">{% endif %}
+  {% if request.values.get('from') == 'review' %}<input type="hidden" name="from" value="review"><input type="hidden" name="skip" value="{{ request.values.get('skip', '') }}">{% endif %}
   <fieldset class="bare"{{ " disabled" if not can_edit() }}>
   <div class="grid2">
     <label>Name <input name="name" value="{{ stock.name or '' }}" required></label>
