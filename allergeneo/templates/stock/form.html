@@ -7,17 +7,11 @@
   {% if not is_new %}{{ archive_buttons(stock, url_for('stock.archive', stock_id=stock.id), url_for('stock.restore', stock_id=stock.id)) }}{% endif %}
 </div>
 
-{% if impact %}
-<div class="flash flash-warning impact">
-  <p><strong>{% if impact.menu_items %}This change affects {{ impact.menu_items }} menu item{{ 's' if impact.menu_items != 1 }}{% if impact.outlets %} across {{ impact.outlets }} outlet{{ 's' if impact.outlets != 1 }}{% endif %}.{% else %}This change affects cooking equipment at {{ impact.outlets }} outlet{{ 's' if impact.outlets != 1 }}.{% endif %}</strong>
-    Check what changes, then confirm.</p>
-  {% if impact.changes %}
-  {{ allergen_changes(impact.changes) }}
-  {% else %}
-  <p>No allergens change. Only the ingredient wording on the printed documents changes.</p>
-  {% endif %}
-  <p><button class="primary" form="stock-form">Confirm and save</button>
-    <a href="{{ url_for('stock.edit', stock_id=stock.id) }}">Cancel</a></p>
+{% if changes %}
+<div class="flash changes-box">
+  {% if changes.rows %}<p><strong>Allergen changes</strong></p>
+  {{ allergen_changes(changes.rows) }}{% if changes.more %}<p class="muted">and {{ changes.more }} more</p>{% endif %}
+  {% else %}<p>No allergens changed.</p>{% endif %}
 </div>
 {% endif %}
 {{ reprint_box(to_print) }}
@@ -25,7 +19,6 @@
 <div class="layout">
 <form method="post" class="form main" id="stock-form">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  {% if impact %}<input type="hidden" name="confirmed" value="1">{% endif %}
   {% if request.values.get('from') == 'review' %}<input type="hidden" name="from" value="review"><input type="hidden" name="skip" value="{{ request.values.get('skip', '') }}">{% endif %}
   <fieldset class="bare"{{ " disabled" if not can_edit() }}>
   <div class="grid2">

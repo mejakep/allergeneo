@@ -75,7 +75,10 @@
   </table>
   {% else %}<p class="muted">No menu items yet.{% if can_edit() %} Search above to add some, or create one.{% endif %}</p>{% endif %}
   {% if can_edit() %}<p class="hint">Editing a menu item changes it at every outlet that serves it.</p>{% endif %}
-  {% if other_outlets and can_edit() %}
+  {#- Copying a menu or equipment from another outlet is hidden for now; the
+      route (outlets.copy_from) is kept so it can come back. Change false to
+      true to show it again. -#}
+  {% if false and other_outlets and can_edit() %}
   <form method="post" action="{{ url_for('outlets.copy_from', outlet_id=outlet.id) }}" class="inline-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     Copy

@@ -102,7 +102,7 @@ After setup the app is used occasionally, for three jobs: a product's ingredient
 - Tag grid: one row per ingredient with editable wording and a tick per allergen. Editing wording in the grid updates the text box. Typing in the text box locks the grid's wording until saved (the text box wins), and ticks are kept for ingredients whose wording is unchanged, including reworded ingredients that contain commas.
 - No special rule for fully refined soya oil: it is tagged by the keyword dictionary like anything else and can be untagged by hand. "Soyabean" is deliberately not a keyword until a rule is decided.
 - “Where used” panel: every menu item, outlet and piece of equipment that uses this stock item.
-- Saving a stock item used by live menu items, or by any outlet's equipment (as a cooking medium or cooked on it), shows an impact summary before it commits, for example “This change affects 6 menu items across 14 outlets”. Below it is what changes: the stock item's own allergens and every menu item whose allergens change, with the outlets where they change (“Chicken fillet burger at Jukebox Diner, The Mariner: now contains Sesame”), or "No allergens change" when only wording changes. The form below shows the values just entered, and either Save button confirms.
+- Saving a stock item always saves straight away; there is no confirm step that could be missed. When the stock item is used by live menu items or by any outlet's equipment (as a cooking medium or cooked on it), the page shown after saving lists what changed for allergens: the stock item's own allergens and every menu item whose allergens changed, with the outlets where they changed (“Chicken fillet burger at Jukebox Diner, The Mariner: now contains Sesame”), or "No allergens changed." It shows once, straight after the save, next to the reprint prompt.
 - The stock item page shows the outlets that use it whose documents have changed since last printed, with one button that prints them (see Printing).
 - “Last checked” date with a filter for stock items not checked in the last N months, so supplier spec reviews do not slip.
 - Review spec checks: steps through active stock items not checked for 12 months (never-checked first, then oldest), one at a time, showing the supplier's phone, email and website, the product code, the ingredients with allergens in bold, contains and may contain, and where it's used. "Still correct" sets last checked to today and changes nothing else. "It's changed: update it" opens the stock item and returns to the review after saving. "Skip for now" moves on without changing anything. Linked from the stock list and from the dashboard.
@@ -122,7 +122,7 @@ After setup the app is used occasionally, for three jobs: a product's ingredient
 
 - List, create, edit, archive and restore outlets.
 - The outlet page shows one section at a time: Allergen matrix (the default), Menu, Equipment and Details, with counts on the Menu and Equipment tabs. The section is kept in the address (`#menu`), so links, saving and the back button return to it. Without JavaScript every section shows.
-- The outlet's menu is a list grouped by category, each row with its allergens, an Edit link and Remove. Items are added with a search-select; the whole menu or equipment list can be copied from another outlet.
+- The outlet's menu is a list grouped by category, each row with its allergens, an Edit link and Remove. Items are added with a search-select. (Copying a menu or equipment from another outlet is hidden for now; the route remains so it can be brought back.)
 - A menu item that doesn't exist yet can be created from the menu search ("Create a new menu item"): the new menu item form opens with the name filled in, and saving adds it to this outlet and returns to the outlet's menu.
 - The live allergen matrix; hovering a mark explains it. On narrow screens the menu item column stays in place while the matrix scrolls sideways.
 - Manage the outlet’s bulk cooking equipment, its cooking medium and the stock items cooked in each. Each piece of equipment is a one-line summary (type, cooking medium, what it cooks) that opens to edit; ticked stock items are listed first, and long lists have a filter.
@@ -138,10 +138,10 @@ After setup the app is used occasionally, for three jobs: a product's ingredient
 
 **Dashboard**
 
-- For admins, "What do you need to do?" with the three jobs, each with a search-select that goes straight to the record:
-  - A product or its ingredients changed: find the stock item (or add a new one).
-  - An outlet's menu changed: find the outlet, opening its Menu section (or create a menu item).
-  - Reprint documents: how many outlets changed since last printed, with their names and a button that prints them all as one PDF, or "up to date"; and "Reprint one outlet", which opens that outlet's page.
+- For admins, three cards for the three jobs, labelled rather than explained, each with a search-select that goes straight to the record:
+  - Stock items: "Find a stock item", and a New stock item link.
+  - Outlet menus: "Find an outlet", opening its Menu section, and a New menu item link.
+  - Print: "Print N changed outlets" (one PDF of every outlet changed since last printed; the names show on hover) or "All up to date"; "Reprint an outlet", which opens that outlet's page; and a link to all outlets.
 - "Needs attention", showing only rows with something in them: stock items mentioning an allergen keyword that isn't tagged; stock items with no ingredients; stock not checked against the supplier spec for a year (linking to Review spec checks); outlets with nothing on the menu. Each links to a filtered list.
 - Recent changes (last 8, local time) linking to the records. No welcome text or other clutter.
 - "Latest FSA allergy alerts", for admins and viewers: the three newest Food Standards Agency allergy alerts (type AA), each with its date and allergens and linking to the alert on food.gov.uk. The browser fetches them straight from the FSA's public API (`data.food.gov.uk/food-alerts`), which allows any origin. The server never calls it and stores nothing. Results are cached in the browser session for 30 minutes. If the API can't be reached, the panel says so and the rest of the dashboard is unaffected.

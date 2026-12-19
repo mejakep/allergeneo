@@ -3,44 +3,40 @@
 {% block content %}
 <div class="dash-stack">
 {% if can_edit() %}
-<h1>What do you need to do?</h1>
+<h1>Dashboard</h1>
 <div class="tasks">
   <section class="task">
-    <h2>A product or its ingredients changed</h2>
-    <p class="muted">Paste the new ingredients into the stock item. You'll see what changes before it saves, then reprint.</p>
+    <h2>Stock items</h2>
     <div class="combo" data-source="stock-options" data-go="{{ url_for('stock.edit', stock_id=0) }}">
       <input type="hidden" value="">
-      <input type="text" class="combo-input" placeholder="Find the stock item" autocomplete="off" aria-label="Find the stock item">
+      <input type="text" class="combo-input" placeholder="Find a stock item" autocomplete="off" aria-label="Find a stock item">
     </div>
-    <p class="small"><a href="{{ url_for('stock.new') }}">Or add a new stock item</a></p>
+    <a href="{{ url_for('stock.new') }}">New stock item</a>
   </section>
   <section class="task">
-    <h2>An outlet's menu changed</h2>
-    <p class="muted">Add or remove menu items at one outlet, or create a new menu item there.</p>
+    <h2>Outlet menus</h2>
     <div class="combo" data-source="outlet-options" data-go="{{ url_for('outlets.show', outlet_id=0) }}#menu">
       <input type="hidden" value="">
-      <input type="text" class="combo-input" placeholder="Find the outlet" autocomplete="off" aria-label="Find the outlet">
+      <input type="text" class="combo-input" placeholder="Find an outlet" autocomplete="off" aria-label="Find an outlet's menu">
     </div>
-    <p class="small"><a href="{{ url_for('menu.new') }}">Or create a menu item</a></p>
+    <a href="{{ url_for('menu.new') }}">New menu item</a>
   </section>
   <section class="task">
-    <h2>Reprint documents</h2>
+    <h2>Print</h2>
     {% if to_print %}
-    <p><strong>{{ to_print | length }} outlet{{ 's' if to_print | length != 1 }}</strong> changed since last printed:
-      {{ to_print | map(attribute='name') | join(', ') }}.</p>
     <form method="post" action="{{ url_for('admin.print_all') }}" target="_blank">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="only" value="changed"><input type="hidden" name="format" value="pdf">
-      <button class="primary">Print changed outlets</button>
+      <button class="primary" title="{{ to_print | map(attribute='name') | join(', ') }}">Print {{ to_print | length }} changed outlet{{ 's' if to_print | length != 1 }}</button>
     </form>
     {% else %}
-    <p class="muted">Every outlet's printed documents are up to date. To replace a lost or damaged sheet, find the outlet.</p>
+    <p class="muted">All up to date</p>
     {% endif %}
     <div class="combo" data-source="outlet-options" data-go="{{ url_for('outlets.show', outlet_id=0) }}#print">
       <input type="hidden" value="">
-      <input type="text" class="combo-input" placeholder="Reprint one outlet" autocomplete="off" aria-label="Reprint one outlet">
+      <input type="text" class="combo-input" placeholder="Reprint an outlet" autocomplete="off" aria-label="Reprint an outlet">
     </div>
-    <p class="small"><a href="{{ url_for('admin.print_all') }}">All outlets</a></p>
+    <a href="{{ url_for('admin.print_all') }}">All outlets</a>
   </section>
 </div>
 
@@ -66,10 +62,9 @@
   </section>
 </div>
 {% else %}
-<h1>Allergen information</h1>
+<h1>Dashboard</h1>
 <section class="panel">
   <h2>Outlet documents</h2>
-  <p class="muted">You have view-only access. Open an outlet to see its allergen matrix and ingredients, or open its documents here.</p>
   <div class="combo" data-source="outlet-options" data-go="{{ url_for('outlets.show', outlet_id=0) }}">
     <input type="hidden" value="">
     <input type="text" class="combo-input" placeholder="Find an outlet" autocomplete="off" aria-label="Find an outlet">
@@ -87,8 +82,7 @@
   <h2>Latest FSA allergy alerts</h2>
   <p class="fsa-status muted">Loading alerts from the Food Standards Agency…</p>
   <ul class="fsa-list"></ul>
-  <p class="muted small">Undeclared allergens in products sold in the UK. Check whether any affect your stock.
-    <a href="https://alerts.food.gov.uk/news-alerts" target="_blank" rel="noopener noreferrer">All alerts on food.gov.uk</a></p>
+  <p class="small"><a href="https://alerts.food.gov.uk/news-alerts" target="_blank" rel="noopener noreferrer">All alerts on food.gov.uk</a></p>
 </section>
 </div>
 <script type="application/json" id="stock-options">{{ stock_options | tojson }}</script>

@@ -40,23 +40,29 @@ def prints(db):
 
 # ---- Phase 1: see what changes, then reprint ----
 
-def test_confirm_lists_allergen_changes(logged_in, db):
+def test_save_then_shows_allergen_changes(logged_in, db):
     bun, _, _ = burger_at_diner(logged_in, db)
-    html = logged_in.post(f"/stock/{bun.id}", data={"name": "Bun", "ingredients_text": "Wheat flour, Sesame seeds"}
-                          ).get_data(as_text=True)
-    impact = html.split('class="flash flash-warning impact"', 1)[1].split("</div>", 1)[0]
-    assert "Burger" in impact and "at Diner" in impact
-    assert "now contains <strong>Sesame</strong>" in impact
+    r = logged_in.post(f"/stock/{bun.id}", data={"name": "Bun", "ingredients_text": "Wheat flour, Sesame seeds"})
+    assert r.status_code == 302  # saved, no confirm step
+    db.session.expire_all()
+    assert len(stock_by_name(db, "Bun").ingredients) == 2
+    page = logged_in.get(r.headers["Location"]).get_data(as_text=True)
+    box = page.split('class="flash changes-box"', 1)[1].split("</div>", 1)[0]
+    assert "Burger" in box and "at Diner" in box
+    assert "now contains <strong>Sesame</strong>" in box
+    assert "1 outlet to reprint" in page
+    # Shown once, straight after saving.
+    assert "changes-box" not in logged_in.get(r.headers["Location"]).get_data(as_text=True)
 
 
-def test_confirm_says_when_no_allergens_change(logged_in, db):
+def test_save_says_when_no_allergens_change(logged_in, db):
     bun, _, _ = burger_at_diner(logged_in, db)
-    html = logged_in.post(f"/stock/{bun.id}", data={"name": "Bun", "ingredients_text": "Wheat flour, Water"}
-                          ).get_data(as_text=True)
-    assert "No allergens change" in html
+    r = logged_in.post(f"/stock/{bun.id}", data={"name": "Bun", "ingredients_text": "Wheat flour, Water"},
+                       follow_redirects=True)
+    assert "No allergens changed." in r.get_data(as_text=True)
 
 
-def test_cooking_medium_change_needs_confirmation(logged_in, db):
+def test_cooking_medium_change_shows_what_it_does(logged_in, db):
     logged_in.post("/stock/new", data={"name": "Fries", "ingredients_text": "Potato"})
     logged_in.post("/stock/new", data={"name": "Oil", "ingredients_text": "Rapeseed oil"})
     fries, oil = stock_by_name(db, "Fries"), stock_by_name(db, "Oil")
@@ -68,12 +74,20 @@ def test_cooking_medium_change_needs_confirmation(logged_in, db):
     db.session.add(outlet)
     db.session.commit()
 
-    html = logged_in.post(f"/stock/{oil.id}", data={"name": "Oil", "ingredients_text": "Rapeseed oil, Soya oil"}
-                          ).get_data(as_text=True)
-    assert "affects cooking equipment at 1 outlet" in html
+    r = logged_in.post(f"/stock/{oil.id}", data={"name": "Oil", "ingredients_text": "Rapeseed oil, Soya oil"},
+                       follow_redirects=True)
+    html = r.get_data(as_text=True)
     assert "Chips" in html and "now contains <strong>Soya</strong>" in html
     db.session.expire_all()
-    assert len(stock_by_name(db, "Oil").ingredients) == 1  # not saved until confirmed
+    assert len(stock_by_name(db, "Oil").ingredients) == 2
+
+
+def test_unused_stock_shows_no_change_box(logged_in, db):
+    logged_in.post("/stock/new", data={"name": "Spare", "ingredients_text": "Flour"})
+    spare = stock_by_name(db, "Spare")
+    r = logged_in.post(f"/stock/{spare.id}", data={"name": "Spare", "ingredients_text": "Flour, Egg"},
+                       follow_redirects=True)
+    assert "changes-box" not in r.get_data(as_text=True)
 
 
 def test_reprint_prompt_after_a_change_then_print_clears_it(logged_in, db):
@@ -87,7 +101,7 @@ def test_reprint_prompt_after_a_change_then_print_clears_it(logged_in, db):
     assert "to reprint" not in logged_in.get(f"/stock/{bun.id}").get_data(as_text=True)
     assert "to reprint" not in logged_in.get(f"/menu/{item.id}").get_data(as_text=True)
 
-    logged_in.post(f"/stock/{bun.id}", data={"name": "Bun", "ingredients_text": "Wheat flour, Egg", "confirmed": "1"})
+    logged_in.post(f"/stock/{bun.id}", data={"name": "Bun", "ingredients_text": "Wheat flour, Egg"})
     for url in (f"/stock/{bun.id}", f"/menu/{item.id}", f"/outlets/{outlet.id}"):
         assert "1 outlet to reprint" in logged_in.get(url).get_data(as_text=True), url
 
@@ -160,9 +174,10 @@ def test_search_skips_archived(logged_in, db):
 def test_dashboard_is_task_led(logged_in, db):
     burger_at_diner(logged_in, db)
     page = logged_in.get("/").get_data(as_text=True)
-    for text in ("A product or its ingredients changed", "An outlet's menu changed", "Reprint documents",
-                 "Print changed outlets", 'id="stock-options"', 'id="outlet-options"'):
+    for text in ("<h2>Stock items</h2>", "<h2>Outlet menus</h2>", "<h2>Print</h2>",
+                 "Print 1 changed outlet<", 'id="stock-options"', 'id="outlet-options"'):
         assert text in page, text
+    assert "?" not in page.split("<main", 1)[1].split('class="grid2 dash"', 1)[0].replace("?q=", "")
 
 
 def test_nav_groups_admin_pages(logged_in):

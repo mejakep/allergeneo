@@ -195,19 +195,24 @@ def _apply_form(stock: StockItem) -> None:
         stock.ingredients = [Ingredient(text=t, position=pos, allergens=tags) for pos, (t, tags) in enumerate(rows)]
 
 
-def _form_page(stock: StockItem, is_new: bool, impact=None):
+def _form_page(stock: StockItem, is_new: bool):
     from flask_login import current_user
 
     from .documents import outlets_to_print
 
     used = where_used(stock) if not is_new else None
-    to_print = outlets_to_print(used["outlets"]) if used and not impact and current_user.is_admin else []
+    from flask import session
+
+    to_print = outlets_to_print(used["outlets"]) if used and current_user.is_admin else []
+    changes = session.pop("stock_changes", None)
+    if not changes or is_new or changes.get("id") != stock.id:
+        changes = None
     return render_template(
         "stock/form.html", stock=stock, is_new=is_new, allergens=all_allergens(),
-        used=used, impact=impact, contains=stock_contains(stock) if not is_new else [],
+        used=used, changes=changes, contains=stock_contains(stock) if not is_new else [],
         warnings=untagged_warnings(stock, keyword_pairs()) if not is_new else [],
         ingredients_text=", ".join(i.text for i in stock.ingredients),
-        form=request.form if impact else None, today=date.today(),
+        form=None, today=date.today(),
         supplier_options=supplier_options(), to_print=to_print,
     )
 
@@ -309,21 +314,17 @@ def quick_add():
 def edit(stock_id: int):
     stock = get_or_404(StockItem, stock_id)
     if request.method == "POST":
+        # Saves go straight through. What changed for allergens is shown on
+        # the page after saving, next to the prompt to reprint.
+        from flask import session
+
         used = where_used(stock)
-        if (used["live_menu_items"] or used["outlets"]) and not request.form.get("confirmed"):
-            before = allergen_snapshot(stock, used["outlets"])
-            # Show the form with the values just entered, then throw them away
-            # until the change is confirmed.
-            with db.session.no_autoflush:
-                _apply_form(stock)
-                after = allergen_snapshot(stock, used["outlets"])
-                impact = {"menu_items": len(used["live_menu_items"]), "outlets": len(used["outlets"]),
-                          "changes": allergen_changes(stock, before, after)}
-                page = _form_page(stock, False, impact=impact)
-            db.session.rollback()
-            return page
+        before = allergen_snapshot(stock, used["outlets"])
         _apply_form(stock)
         db.session.commit()
+        changes = allergen_changes(stock, before, allergen_snapshot(stock, used["outlets"]))
+        if used["live_menu_items"] or used["outlets"]:
+            session["stock_changes"] = {"id": stock.id, "rows": changes[:25], "more": max(0, len(changes) - 25)}
         flash(f"Saved {stock.name}.", "success")
         if request.form.get("from") == "review":
             return redirect(url_for("stock.review", skip=request.form.get("skip") or None))
