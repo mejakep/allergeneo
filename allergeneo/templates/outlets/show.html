@@ -8,7 +8,7 @@
     <a class="button primary" href="{{ url_for('admin.outlet_pdf', outlet_id=outlet.id, kind='both') }}" target="_blank">Print both</a>
     <a class="button secondary" href="{{ url_for('admin.outlet_pdf', outlet_id=outlet.id, kind='matrix') }}" target="_blank">Matrix PDF</a>
     <a class="button secondary" href="{{ url_for('admin.outlet_pdf', outlet_id=outlet.id, kind='ingredients') }}" target="_blank">Ingredients PDF</a>
-    {{ archive_buttons(outlet, url_for('outlets.archive', outlet_id=outlet.id), url_for('outlets.restore', outlet_id=outlet.id)) }}</div>
+    {% if outlet.archived %}{{ archive_buttons(outlet, url_for('outlets.archive', outlet_id=outlet.id), url_for('outlets.restore', outlet_id=outlet.id)) }}{% endif %}</div>
 </div>
 {{ reprint_box(to_print) }}
 
@@ -149,6 +149,10 @@
     </fieldset>
     {% if can_edit() %}<div><button class="primary">Save details</button></div>{% endif %}
   </form>
+  {% if can_edit() and not outlet.archived %}
+  <p class="hint">Archiving hides the outlet from lists and printing. Its history is kept and it can be restored.</p>
+  {{ archive_buttons(outlet, url_for('outlets.archive', outlet_id=outlet.id), url_for('outlets.restore', outlet_id=outlet.id)) }}
+  {% endif %}
 </section>
 <script type="application/json" id="addable-options">{{ addable | tojson }}</script>
 {% endblock %}

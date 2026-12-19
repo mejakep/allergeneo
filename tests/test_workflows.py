@@ -209,3 +209,36 @@ def test_quick_add_stock_from_a_menu_item(logged_in, db):
     assert r.status_code == 400 and "already a stock item" in r.get_json()["error"]
     assert db.session.scalar(db.select(AuditEntry).where(AuditEntry.entity_type == "StockItem",
                                                          AuditEntry.action == "create"))
+
+
+# ---- Phase 4: phones ----
+
+def test_lists_carry_labels_for_phone_cards(logged_in, db):
+    from allergeneo.models import Supplier
+    burger_at_diner(logged_in, db)
+    db.session.add(Supplier(name="Bakery Bros"))
+    db.session.commit()
+    for url in ("/stock/", "/menu/", "/outlets/", "/suppliers/"):
+        page = logged_in.get(url).get_data(as_text=True)
+        assert 'class="list stack"' in page and "data-label=" in page, url
+
+
+def test_extra_filters_fold_and_open_when_used(logged_in):
+    page = logged_in.get("/stock/").get_data(as_text=True)
+    assert 'class="filters" method="get"' in page and "filter-toggle" in page and ">Filters</button>" in page
+    page = logged_in.get("/stock/?stale=12&problems=empty").get_data(as_text=True)
+    assert 'class="filters open"' in page and "Filters (2)" in page
+
+
+def test_tag_grid_ticks_are_labelled(logged_in, db):
+    bun, _, _ = burger_at_diner(logged_in, db)
+    page = logged_in.get(f"/stock/{bun.id}").get_data(as_text=True)
+    assert '<span class="tag-name">Gluten</span>' in page and "Change tags" in page
+    assert 'class="form-actions"' in page
+
+
+def test_outlet_archive_lives_in_details(logged_in, db):
+    _, _, outlet = burger_at_diner(logged_in, db)
+    page = logged_in.get(f"/outlets/{outlet.id}").get_data(as_text=True)
+    head, rest = page.split('<nav class="tabs"', 1)
+    assert "Archive" not in head and "Archive" in rest.split('<section id="details"', 1)[1]

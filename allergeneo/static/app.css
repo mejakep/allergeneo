@@ -201,6 +201,23 @@ details.equipment-item form.equipment { border: 0; border-top: 1px solid var(--l
 input.check-filter { width: min(320px, 100%); margin: 4px 0; }
 .flash-target { outline: 3px solid #e9c46a; outline-offset: 4px; border-radius: 6px; }
 
+/* Filters: extra ones fold behind a button on phones. */
+.filter-toggle { display: none; }
+.more-filters { display: contents; }
+/* Tag grid ticks: the allergen name is read out on desktop and shown on phones. */
+label.tagbox { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+button.link-button { background: none; border: 0; padding: 0; color: var(--brand); text-decoration: underline; font: inherit; font-size: 13px; cursor: pointer; }
+.tags-toggle { display: none; }
+.tag-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Matrix and tag grid: the first column stays put when scrolling sideways. */
+table.matrix td:first-child, table.matrix th:first-child,
+table.tag-grid td:first-child, table.tag-grid th:first-child { position: sticky; left: 0; z-index: 1; background: #fff; }
+table.matrix tr.cat td:first-child { background: #eef1f4; }
+table.matrix td:first-child, table.tag-grid td:first-child { box-shadow: 1px 0 0 var(--line); }
+/* Save stays in reach on long forms. */
+.form-actions { position: sticky; bottom: 0; z-index: 5; background: var(--bg); padding: 10px 0; border-top: 1px solid var(--line);
+                display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
 /* ---- Small screens: usable on phones and tablets, not mobile-first ---- */
 img, input, select, textarea { max-width: 100%; }
 fieldset { min-width: 0; }
@@ -260,4 +277,36 @@ fieldset { min-width: 0; }
   nav.tabs { flex-wrap: wrap; gap: 6px 14px; }
   dialog form.form { padding: 16px; }
   .narrow { margin: 24px auto; }
+
+  /* Lists become cards. */
+  table.list.stack { display: block; overflow: visible; border: 0; background: none; }
+  table.list.stack thead { display: none; }
+  table.list.stack tbody { display: grid; gap: 8px; }
+  table.list.stack tr { display: block; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+  table.list.stack td { display: block; border: 0; padding: 2px 0; }
+  table.list.stack td:first-child { font-size: 16px; font-weight: 600; padding-bottom: 4px; }
+  table.list.stack td[data-label]::before { content: attr(data-label) ": "; color: var(--muted); font-size: 13px; }
+  table.list.stack td:empty { display: none; }
+  /* Filters */
+  .filters .filter-toggle { display: inline-block; flex: 0 0 auto; }
+  .filters .more-filters { display: none; }
+  .filters.open .more-filters { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; order: 5; }
+  .filters.open .more-filters > * { flex: 1 1 140px; }
+  .filters > input[type=search] { flex: 1 1 100%; }
+  /* Tag grid: one card per ingredient, allergens as tappable chips. */
+  table.tag-grid { display: block; width: 100%; }
+  table.tag-grid thead { display: none; }
+  table.tag-grid tbody { display: grid; gap: 10px; }
+  table.tag-grid tr { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+  table.tag-grid td { border: 0; padding: 0; }
+  table.tag-grid td:first-child { flex-basis: 100%; position: static; box-shadow: none; }
+  table.tag-grid input.ing-text { min-width: 0; width: 100%; }
+  label.tagbox { gap: 4px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 400; }
+  label.tagbox .tag-name { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  label.tagbox:has(input:checked) { background: #c62828; border-color: #c62828; color: #fff; }
+  /* Only ticked allergens show until "Change tags" is tapped. */
+  table.tag-grid td:first-child { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  .tags-toggle { display: inline; }
+  table.tag-grid tr:not(.show-all) td:not(:first-child):not(:has(input:checked)) { display: none; }
+  .checks label.check { padding: 4px 0; }
 }

@@ -7,15 +7,15 @@
   {% if can_edit() %}<a class="button primary" href="{{ url_for('outlets.new') }}">New outlet</a>{% endif %}
 </div>
 <form class="filters" method="get">{{ show_filter(show) }} <button class="secondary">Filter</button></form>
-<table class="list">
+<table class="list stack">
   <thead><tr><th>Name</th><th>Site</th><th>Menu items</th><th>Equipment</th></tr></thead>
   <tbody>
   {% for o in outlets %}
     <tr class="{{ 'archived' if o.archived }}">
       <td><a href="{{ url_for('outlets.show', outlet_id=o.id) }}">{{ o.name }}</a></td>
-      <td>{{ o.site or '' }}</td>
-      <td>{{ o.menu_items | rejectattr('archived') | list | length }}</td>
-      <td>{{ o.equipment | map(attribute='name') | join(', ') }}</td>
+      <td data-label="Site">{{ o.site or '' }}</td>
+      <td data-label="Menu items">{{ o.menu_items | rejectattr('archived') | list | length }}</td>
+      <td data-label="Equipment">{{ o.equipment | map(attribute='name') | join(', ') }}</td>
     </tr>
   {% else %}
     <tr><td colspan="4" class="muted">No outlets yet.</td></tr>

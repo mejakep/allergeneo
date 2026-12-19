@@ -56,8 +56,8 @@
       <thead><tr><th>Ingredient</th>{% for a in allergens %}<th class="rot"><span>{{ a.short_name }}</span></th>{% endfor %}</tr></thead>
       <tbody>
       {% for ing in stock.ingredients %}{% set pos = loop.index0 %}{% set tagged = ing.allergens | map(attribute='id') | list %}
-        <tr><td><input class="ing-text" name="ing-text-{{ pos }}" value="{{ ing.text }}" aria-label="Ingredient {{ loop.index }}"></td>
-        {% for a in allergens %}<td><input type="checkbox" name="tag-{{ pos }}" value="{{ a.id }}" title="{{ a.name }}" {{ 'checked' if a.id in tagged }}></td>{% endfor %}</tr>
+        <tr><td><input class="ing-text" name="ing-text-{{ pos }}" value="{{ ing.text }}" aria-label="Ingredient {{ loop.index }}">{% if can_edit() %}<button type="button" class="link-button tags-toggle" onclick="this.closest('tr').classList.toggle('show-all'); this.textContent = this.closest('tr').classList.contains('show-all') ? 'Done' : 'Change tags';">Change tags</button>{% endif %}</td>
+        {% for a in allergens %}<td><label class="tagbox" title="{{ a.name }}"><input type="checkbox" name="tag-{{ pos }}" value="{{ a.id }}" {{ 'checked' if a.id in tagged }}><span class="tag-name">{{ a.short_name }}</span></label></td>{% endfor %}</tr>
       {% endfor %}
       </tbody>
     </table>
@@ -77,7 +77,7 @@
 
   <label>Notes <textarea name="notes" rows="2">{{ stock.notes or '' }}</textarea></label>
   </fieldset>
-  <div>{% if can_edit() %}<button class="primary">Save</button> {% endif %}<a href="{{ url_for('stock.index') }}">Back to stock items</a></div>
+  <div class="form-actions">{% if can_edit() %}<button class="primary">Save</button> {% endif %}<a href="{{ url_for('stock.index') }}">Back to stock items</a></div>
 </form>
 
 {% if not is_new %}
