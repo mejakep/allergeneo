@@ -1,6 +1,6 @@
 # Allergeneo product spec
 
-v1.2 · 19 December 2026 · Describes v1.2.0 (unreleased): v1.1.0 plus streamlined everyday workflows. Update it alongside any change in behaviour.
+v1.3 · 20 December 2026 · Describes v1.2.0 (unreleased): v1.1.0 plus streamlined everyday workflows, and reading ingredients from pasted labels and photos. Update it alongside any change in behaviour.
 
 ## Overview
 
@@ -98,6 +98,12 @@ After setup the app is used occasionally, for three jobs: a product's ingredient
 - Supplier is a search-select over supplier records, with "Add new supplier" opening a pop-up that creates one without leaving the form.
 - "Last checked" defaults to today on every save; the previous date is shown as a hint.
 - Paste the supplier’s full ingredient list. The app splits it into ingredients (keeping bracketed sub-ingredients together) and pre-tags allergen ingredients using the keyword dictionary. The admin confirms or corrects each tag.
+- Pasting more than the ingredients list (product name, allergy advice, storage, nutrition and so on) keeps just the ingredients list, found after an "Ingredients" heading and ending at the first recognised label section outside brackets ("May contain", "Allergy advice", "Contains:", "Made in a factory…", "Free from", "Suitable for", "Nutrition", "Store…", "Best before" and similar). When unsure it keeps text rather than drops it: a cut-off list loses allergens, while leftover text is easy to see and delete. A note under the box shows the text left out, with Undo.
+- A "may contain" statement in the pasted text ticks the matching may-contain boxes, using the keyword dictionary. Boxes are only ticked, never unticked, and Undo unticks them. Other precautionary wording ("made in a factory that also handles nuts") does not tick anything until a rule is decided (see Open questions).
+- Separate allergy advice in the pasted text ("Allergy advice: contains milk, egg") is only used as a check: the note warns when it names an allergen that no ingredient mentions, and points out allergens in the ingredients it doesn't name. "See ingredients in bold" sentences are ignored. "Free from" and "Suitable for" text never counts as allergens.
+- Words the printer split over two lines ("Soy-" / "bean") are joined, because "Soy-bean" would not match the soya keywords, and the note lists them for checking.
+- Read a photo of the label: the browser reads the text with Tesseract.js (on the device; the photo is not uploaded or kept), then it is treated like a paste. The note shows the photo and asks for every word to be checked against the label. The button only appears when the Tesseract files are installed (`scripts/fetch_ocr.py`, run by the Docker build).
+- Nothing is saved until the form is saved. The same paste and photo reading works in the menu item form's "New stock item" pop-up, which also has may-contain ticks.
 - Tagged ingredients print in bold, and their allergens become the stock item’s “contains” automatically. Words that match a keyword but were left untagged are flagged for review.
 - Tag grid: one row per ingredient with editable wording and a tick per allergen. Editing wording in the grid updates the text box. Typing in the text box locks the grid's wording until saved (the text box wins), and ticks are kept for ingredients whose wording is unchanged, including reworded ingredients that contain commas.
 - No special rule for fully refined soya oil: it is tagged by the keyword dictionary like anything else and can be untagged by hand. "Soyabean" is deliberately not a keyword until a rule is decided.
@@ -228,6 +234,7 @@ One Docker image, built by GitHub Actions and published to GitHub Container Regi
 | Database | SQLite in WAL mode on a Docker volume | One admin, light load; WAL lets gunicorn workers read while one writes |
 | ORM and migrations | SQLAlchemy, Alembic (via Flask-Migrate) | Schema upgrades run safely on start-up against the existing volume; keeps a later move to Postgres open |
 | Pages | Jinja templates, plain CSS and a little vanilla JavaScript (`static/combo.js` search-select) | No JavaScript build step; one container |
+| Reading label photos | Tesseract.js in the browser, its files downloaded at image build time by `scripts/fetch_ocr.py` (pinned, hash-checked) | Free, works offline, photos never leave the device |
 | Auth | Flask-Login, hashed password, CSRF protection; roles checked in one `before_request` hook | Admin and view-only roles, deny by default; room for more roles later |
 | PDFs | WeasyPrint | Documents designed in HTML and CSS |
 | HTTPS | Optional: an existing reverse proxy, or Caddy | Automatic certificates; the app itself speaks plain HTTP inside the network |
@@ -260,7 +267,7 @@ One Docker image, built by GitHub Actions and published to GitHub Container Regi
 
 **Testing**
 
-- Unit tests for allergen roll-up (contains beats may contain, equipment effects, archived items), ingredient splitting and keyword matching.
+- Unit tests for allergen roll-up (contains beats may contain, equipment effects, archived items), ingredient splitting, keyword matching and reading label text.
 - Screen tests through the Flask test client, including the audit log and users.
 - Tests that render each PDF from sample data.
 - Migration tests that upgrade a populated database from the first revision and check no rows are lost.
@@ -279,4 +286,5 @@ These are out of scope for v1, but the data model is shaped so none of them need
 ## Open questions
 
 - A rule for fully refined soya oil (currently none; tag by hand).
+- Whether precautionary wording other than "may contain" ("made in a factory that also handles nuts", "not suitable for nut allergy sufferers") should tick may contain when pasted. Currently it doesn't.
 - Spreadsheet import of existing data is deferred to after launch (see Future ideas).

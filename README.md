@@ -23,6 +23,7 @@ The data folder must be writable by UID 1000 (`sudo chown 1000 ./data`).
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
+python scripts/fetch_ocr.py                     # optional: enables "Read a photo of the label"
 export FLASK_APP=wsgi.py DATA_PATH=./data ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=change-me-please
 flask db upgrade && flask seed-reference && flask ensure-admin && flask seed-sample
 flask run --debug

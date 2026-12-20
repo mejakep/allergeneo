@@ -318,3 +318,15 @@ fieldset { min-width: 0; }
   table.tag-grid tr:not(.show-all) td:not(:first-child):not(:has(input:checked)) { display: none; }
   .checks label.check { padding: 4px 0; }
 }
+
+/* Smarter ingredients box (static/label.js) */
+.photo-row { margin: -4px 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.label-note { border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 6px; background: #fff; padding: 8px 12px; margin: 0 0 14px; font-size: 14px; }
+.label-note p { margin: 6px 0; }
+.label-note .warning { font-weight: 600; }
+.label-note .ok { color: #2e6b30; }
+.label-note details p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.label-photo { display: flex; gap: 12px; align-items: flex-start; }
+.label-photo img { width: 120px; max-height: 160px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); }
+@media (max-width: 640px) { .label-photo { flex-direction: column; } .label-photo img { width: 100%; max-height: 240px; } }
+#quick-may { margin: 0 0 12px; }

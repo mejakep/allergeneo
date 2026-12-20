@@ -14,3 +14,6 @@ build/
 
 # Machine-specific Claude Code notes (deployment details stay out of this public repo)
 CLAUDE.local.md
+
+# OCR files downloaded by scripts/fetch_ocr.py
+allergeneo/static/vendor/
