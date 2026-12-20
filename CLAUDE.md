@@ -9,6 +9,7 @@ This repository is **public**. Never commit secrets, `.env`, database files, rea
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt            # WeasyPrint needs pango: apt install libpango-1.0-0 libpangoft2-1.0-0
+python scripts/fetch_ocr.py                    # Tesseract.js files for photo reading (gitignored; the Docker build runs it)
 export FLASK_APP=wsgi.py DATA_PATH=./data ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=change-me-please
 flask db upgrade && flask seed-reference && flask ensure-admin && flask seed-sample   # local DB with demo data
 flask run --debug                              # http://127.0.0.1:5000
@@ -27,9 +28,11 @@ Production runs `docker/entrypoint.sh`: backup, `flask db upgrade`, `seed-refere
 - `rollup.py`: allergen roll-up. A stock item contains its tagged ingredients' allergens; "contains" beats "may contain"; at an outlet, an equipment's cooking medium adds contains and other stock on the same equipment adds may-contain. **Derived values are never stored.**
 - `ingredients.py`: splits supplier ingredient lists (commas outside brackets) and matches allergen keywords. Keywords are seeded from `reference.py` and editable in the app.
 - `audit.py`: audit log built from SQLAlchemy session events. One entry per object per transaction, written in `before_commit`. Models opt in with the `Audited` mixin (`__audit_relations__`, `__audit_exclude__`). Excluded fields such as `password_hash` are logged as "(changed)" with no value.
+- `label.py`: finds the ingredients list, "may contain" statement and allergy advice in pasted or OCR'd label text. It only uses the keyword dictionary; when unsure it keeps text rather than cutting the list short.
 - `documents.py`: PDF rendering (WeasyPrint) from `templates/documents/`, the content fingerprint that drives "changed since last print", and the print ZIP.
 - One blueprint per area: `stock.py`, `menu.py`, `outlets.py`, `suppliers.py`, `users.py`, `admin.py` (settings, keywords, PDFs, print), `views.py` (dashboard, audit, healthz), `auth.py`.
 - `static/combo.js`: the reusable search-select. Markup is a `.combo` div with `data-source` naming a JSON `<script>` id, a hidden input and a `.combo-input`. It fires `combo:change` and `combo:add`. Use it for any new pick-from-a-list field.
+- `static/label.js`: on paste (or after reading a photo with Tesseract.js in the browser: HEIC via libheif-js, optional crop box, automatic quarter-turn rotation) calls `/stock/read-label`, keeps just the ingredients, ticks may-contain and shows a note with Undo. Markup: a textarea with `data-label-reader`, optional `data-may-contain` and `data-ocr`.
 - `static/search.js`: suggestions for the top-bar search box, from `/search?format=json`.
 - `cli.py`: `seed-reference`, `seed-sample`, `ensure-admin`, `create-admin`, `backup`, `backup-loop`.
 
@@ -46,6 +49,7 @@ Production runs `docker/entrypoint.sh`: backup, `flask db upgrade`, `seed-refere
 - Matrix colours are fixed and independent of branding: red `#c62828` with ✔ means contains, amber `#ffc94d` with △ means may contain. Keep the symbols.
 - In PDFs only allergen ingredients are bold. Item names use the brand colour.
 - Every data change must go through the ORM so the audit log sees it. Use `record_event` for non-data events (logins, prints).
+- Real label photos for checking photo reading by hand go in `tests/photos/`, which git ignores: they are real supplier data. Unit tests use made-up label text instead.
 - Tests use the Flask test client against in-memory SQLite (`tests/conftest.py`). Add a test with every fix. Playwright works well for checking real screens and PDFs (`pdftoppm` to view them).
 - The UI uses UK English.
 

@@ -78,8 +78,11 @@
   <form method="dialog" class="form" id="stock-quick-form">
     <h2>New stock item</h2>
     <label>Name <input name="name" required></label>
-    <label>Ingredients <textarea name="ingredients_text" rows="4" placeholder="Paste the supplier's full ingredient list"></textarea>
-      <span class="hint">Allergen ingredients are tagged automatically. Open the stock item afterwards to add the supplier, may-contain and to check the tags.</span></label>
+    <label>Ingredients <textarea name="ingredients_text" rows="4" placeholder="Paste the supplier's full ingredient list" data-label-reader="{{ url_for('stock.read_label_text') }}" data-may-contain="#quick-may"{% if ocr_available() %} data-ocr="{{ url_for('static', filename='vendor/tesseract/') }}"{% endif %}></textarea>
+      <span class="hint">Allergen ingredients are tagged automatically. Open the stock item afterwards to add the supplier and to check the tags.</span></label>
+    <details id="quick-may"><summary>May contain</summary>
+      <div class="checks">{% for a in allergens %}<label class="check"><input type="checkbox" name="may_contain" value="{{ a.id }}"> {{ a.name }}</label>{% endfor %}</div>
+    </details>
     <p class="error" id="stock-error" hidden></p>
     <div><button class="primary" value="save">Add stock item</button> <button class="secondary" value="cancel" formnovalidate>Cancel</button></div>
   </form>
@@ -89,6 +92,7 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='label.js') }}"></script>
 <script>
 (function () {
   const list = document.getElementById("components");
@@ -117,6 +121,8 @@
   list.addEventListener("combo:add", (e) => {
     target = e.target.closest(".combo");
     form.reset();
+    form.querySelectorAll(".label-note").forEach((n) => { n.hidden = true; });
+    document.getElementById("quick-may").open = false;
     error.hidden = true;
     form.elements.name.value = e.detail.text || "";
     dialog.showModal();
@@ -128,7 +134,8 @@
     const r = await fetch("{{ url_for('stock.quick_add') }}", {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content },
-      body: JSON.stringify(Object.fromEntries(new FormData(form).entries())),
+      body: JSON.stringify(Object.assign(Object.fromEntries(new FormData(form).entries()),
+                                         { may_contain: new FormData(form).getAll("may_contain") })),
     });
     const out = await r.json();
     if (!r.ok) { error.textContent = out.error || "Could not add the stock item."; error.hidden = false; return; }

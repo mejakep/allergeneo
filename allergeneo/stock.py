@@ -285,6 +285,26 @@ def confirm_checked(stock_id: int):
     return redirect(url_for("stock.review", skip=skip) if skip else url_for("stock.review"))
 
 
+@bp.route("/read-label", methods=["POST"])
+def read_label_text():
+    """Find the ingredients, may-contain warning and allergy advice in
+    pasted or photographed label text; returns JSON for static/label.js."""
+    from flask import jsonify
+
+    from .label import read_label
+
+    data = request.get_json(silent=True) or request.form
+    r = read_label(data.get("text") or "", keyword_pairs())
+    names = {a.id: a.name for a in all_allergens()}
+    named = lambda ids: [{"id": i, "name": names[i]} for i in ids if i in names]  # noqa: E731
+    return jsonify({
+        "ingredients": r.ingredients, "changed": r.changed, "removed": r.removed,
+        "may_contain": named(r.may_contain), "may_contain_text": r.may_contain_text,
+        "declared": named(r.declared), "declared_text": r.declared_text,
+        "missing": named(r.missing), "unlisted": named(r.unlisted), "joined": r.joined,
+    })
+
+
 @bp.route("/quick", methods=["POST"])
 def quick_add():
     """Create a stock item from the menu item form's pop-up; returns JSON."""
@@ -301,6 +321,10 @@ def quick_add():
     allergens = {a.id: a for a in all_allergens()}
     keywords = keyword_pairs()
     stock = StockItem(name=name, last_checked=date.today())
+    may = data.get("may_contain") or []
+    if isinstance(may, (str, int)):
+        may = [may]
+    stock.may_contain = [allergens[int(i)] for i in may if str(i).isdigit() and int(i) in allergens]
     for pos, text in enumerate(split_ingredients(data.get("ingredients_text") or "")):
         stock.ingredients.append(Ingredient(
             text=text, position=pos, allergens=[allergens[a] for a in sorted(match_allergens(text, keywords))]))

@@ -1,4 +1,6 @@
 """Allergeneo: allergen and ingredient information for catering outlets."""
+from pathlib import Path
+
 from flask import Flask, render_template
 from flask_login import current_user
 from sqlalchemy import event
@@ -55,6 +57,9 @@ def create_app(config_object=Config) -> Flask:
     app.jinja_env.globals["render_ingredient"] = render_ingredient
     # A global, not a context variable, so imported macros can see it too.
     app.jinja_env.globals["can_edit"] = lambda: current_user.is_authenticated and current_user.is_admin
+    # Reading photos needs the Tesseract files from scripts/fetch_ocr.py.
+    ocr_dir = Path(app.static_folder) / "vendor" / "tesseract"
+    app.jinja_env.globals["ocr_available"] = lambda: (ocr_dir / "tesseract.min.js").exists()
 
     from .cli import register_cli
     register_cli(app)

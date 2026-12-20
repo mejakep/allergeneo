@@ -17,6 +17,9 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY allergeneo ./allergeneo
+# Tesseract.js files for reading ingredients from photos in the browser.
+COPY scripts/fetch_ocr.py ./scripts/
+RUN python scripts/fetch_ocr.py
 COPY migrations ./migrations
 COPY wsgi.py docker/entrypoint.sh ./
 # Build the font cache now so the first PDF render doesn't have to.
