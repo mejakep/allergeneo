@@ -32,7 +32,7 @@ Production runs `docker/entrypoint.sh`: backup, `flask db upgrade`, `seed-refere
 - `documents.py`: PDF rendering (WeasyPrint) from `templates/documents/`, the content fingerprint that drives "changed since last print", and the print ZIP.
 - One blueprint per area: `stock.py`, `menu.py`, `outlets.py`, `suppliers.py`, `users.py`, `admin.py` (settings, keywords, PDFs, print), `views.py` (dashboard, audit, healthz), `auth.py`.
 - `static/combo.js`: the reusable search-select. Markup is a `.combo` div with `data-source` naming a JSON `<script>` id, a hidden input and a `.combo-input`. It fires `combo:change` and `combo:add`. Use it for any new pick-from-a-list field.
-- `static/label.js`: on paste (or after reading a photo with Tesseract.js in the browser) calls `/stock/read-label`, keeps just the ingredients, ticks may-contain and shows a note with Undo. Markup: a textarea with `data-label-reader`, optional `data-may-contain` and `data-ocr`.
+- `static/label.js`: on paste (or after reading a photo with Tesseract.js in the browser: HEIC via libheif-js, optional crop box, automatic quarter-turn rotation) calls `/stock/read-label`, keeps just the ingredients, ticks may-contain and shows a note with Undo. Markup: a textarea with `data-label-reader`, optional `data-may-contain` and `data-ocr`.
 - `static/search.js`: suggestions for the top-bar search box, from `/search?format=json`.
 - `cli.py`: `seed-reference`, `seed-sample`, `ensure-admin`, `create-admin`, `backup`, `backup-loop`.
 
@@ -49,6 +49,7 @@ Production runs `docker/entrypoint.sh`: backup, `flask db upgrade`, `seed-refere
 - Matrix colours are fixed and independent of branding: red `#c62828` with ✔ means contains, amber `#ffc94d` with △ means may contain. Keep the symbols.
 - In PDFs only allergen ingredients are bold. Item names use the brand colour.
 - Every data change must go through the ORM so the audit log sees it. Use `record_event` for non-data events (logins, prints).
+- Real label photos for checking photo reading by hand go in `tests/photos/`, which git ignores: they are real supplier data. Unit tests use made-up label text instead.
 - Tests use the Flask test client against in-memory SQLite (`tests/conftest.py`). Add a test with every fix. Playwright works well for checking real screens and PDFs (`pdftoppm` to view them).
 - The UI uses UK English.
 

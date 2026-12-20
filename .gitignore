@@ -17,3 +17,5 @@ CLAUDE.local.md
 
 # OCR files downloaded by scripts/fetch_ocr.py
 allergeneo/static/vendor/
+# Real label photos for checking photo reading by hand (real supplier data: never commit)
+tests/photos/

@@ -89,14 +89,62 @@ def test_ocr_line_breaks_and_hyphenation():
     assert r.joined == ["Soybean", "Walnuts"]
 
 
+@pytest.mark.parametrize("text, expected", [
+    ("Made in a factory that also handles nuts.", {"tree_nuts"}),
+    ("Produced on a line that uses sesame and mustard.", {"sesame", "mustard"}),
+    ("Made in the same factory as products containing peanuts.", {"peanuts"}),
+    ("Manufactured in an environment where milk is also used.", {"milk"}),
+    ("Made in a nut free factory.", set()),
+    ("Made in a factory that does not handle peanuts.", set()),
+    ("Produced and packed for Example Fish Ltd, Estate Road, Grimsby.", set()),
+])
+def test_factory_wording_ticks_may_contain(text, expected):
+    r = read_label(f"Ingredients: Rice, Water, Salt. {text}", KW)
+    assert r.ingredients == "Rice, Water, Salt"
+    assert codes(r.may_contain) == expected
+    assert r.declared == []
+
+
 @pytest.mark.parametrize("tail", [
-    "Made in a factory that also handles nuts.", "Free from: gluten, milk.", "Suitable for vegetarians.",
+    "Free from: gluten, milk.", "Suitable for vegetarians.",
     "Best before: see lid.", "Net weight 500g", "Produced for Example Foods Ltd.",
 ])
 def test_common_label_sections_end_the_list_and_never_declare_allergens(tail):
     r = read_label(f"Ingredients: Rice, Water, Salt. {tail}", KW)
     assert r.ingredients == "Rice, Water, Salt"
     assert r.declared == [] and r.may_contain == []
+
+
+# Text as OCR reads it from a photo of a fictional label: a misread heading,
+# stray brackets, misspelt words and labelled fields on their own lines.
+CARTON = """FROZEN COD FILLETS SKINLESS AND BONELESS
+Net Weight: 3.6kg
+\\ngredients: Cod (GADUS MORHUA) FISH (100%)
+Allergy Advice: For allergens, see ingredients in BOLD
+Approval Number: 1234/5678
+Catching Area: Northeast Atlantic FAO27
+Produced and Packed for Example Fish Ltd, Example Road, Exampletown."""
+
+
+def test_photo_of_a_carton():
+    r = read_label(CARTON, KW)
+    assert r.ingredients == "Cod (GADUS MORHUA) FISH (100%)"
+    assert r.declared == [] and r.may_contain == []
+
+
+def test_stray_ocr_bracket_does_not_swallow_the_rest_of_the_label():
+    text = ("Slow cooked beef. Ingredients: Beef (60%), gravy (water, onion, salt), pepper.\n"
+            "Allerqy Advice: Allergens in the ingredients list are shown in bold.\n"
+            "(Beef Origin: EU. Nutrition Information Typical Values Energy 500kJ\n"
+            "Cooking Instructions: Remove all packaging (and heat.")
+    r = read_label(text, KW)
+    assert r.ingredients == "Beef (60%), gravy (water, onion, salt), pepper"
+
+
+def test_allergy_advice_ends_at_the_next_labelled_line():
+    text = "Ingredients: Water, Milk Powder.\nAllergy advice: contains milk\nDistributor: Example Fish Co"
+    r = read_label(text, KW)
+    assert codes(r.declared) == {"milk"}
 
 
 def test_empty_text():

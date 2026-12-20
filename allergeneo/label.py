@@ -5,7 +5,8 @@ advice, "may contain" warnings, nutrition, storage and so on. Photos read
 by OCR are the same, with extra line breaks. ``read_label`` finds:
 
 * the ingredients list, which is what goes in the ingredients box;
-* any "may contain" statement, used to tick the may-contain boxes;
+* any "may contain" statement, or "made in a factory that also handles…",
+  used to tick the may-contain boxes;
 * any separate allergy advice ("Contains: milk"), used only to check that
   the ingredients list mentions every allergen the label declares.
 
@@ -23,19 +24,48 @@ from dataclasses import dataclass, field
 from .ingredients import match_allergens, split_ingredients
 
 # "For allergens, see ingredients in bold." names allergens but declares none.
-_IN_BOLD = re.compile(r"[^.\n()]*\b(?:in|shown in|highlighted in|in\s+the)\s+(?:bold|capitals|caps)\b[^.\n()]*\.?", re.I)
+_IN_BOLD = re.compile(r"[^.\n():]*\b(?:in|shown in|highlighted in|in\s+the)\s+(?:bold|capitals|caps)\b[^.\n()]*\.?", re.I)
 
 # "Ingredients:" at the start of a line or followed by a colon or dash.
-_HEADING = re.compile(r"(?:^|(?<=\n))[ \t]*ingredients?\b[ \t]*(?:list)?[ \t]*[:\-\u2013]?|\bingredients?[ \t]*(?:list)?[ \t]*[:\-\u2013]", re.I)
+# Photos: OCR often misreads the capital I ("\\ngredients", "|ngredients", "lngredients").
+_ING = r"(?<![A-Za-z])[\\|!1lI]?ngred[il1]ents?"
+_HEADING = re.compile(rf"(?:^|(?<=\n))[ \t]*{_ING}\b[ \t]*(?:list)?[ \t]*[:\-\u2013]?|{_ING}[ \t]*(?:list)?[ \t]*[:\-\u2013]", re.I)
 
 _MAY_CONTAIN = r"\bmay\s+(?:also\s+)?contain\b"
+# "Made in a factory that also handles nuts", "produced on a line that uses
+# sesame", "made in the same factory as products containing peanuts".
+_FACTORY = (r"\b(?:made|produced|manufactured|packed|prepared|baked|processed|packaged)\b[^.]{0,80}?"
+            r"\b(?:factory|site|premises|environment|kitchen|bakery|line|equipment|plant|facility)\b[^.]{0,60}?"
+            r"\b(?:handles?|handling|uses?|using|processes|processing|contains?|containing|also)\b")
+# "Made in a nut free factory" or "doesn't handle nuts" warns of nothing.
+_NEGATED = re.compile(r"\b(?:not|no|free|never|without)\b|n't\b", re.I)
 _ALLERGY = r"\b(?:allergy|allergen|allergens|allergies)\b(?:\s+(?:advice|information|info))?\s*:?|(?:^|(?<=[.\n]))\s*contains\b\s*:?"
+
+# Sections that always end the ingredients list, even inside brackets: OCR
+# often adds or drops a bracket, and none of these appear inside a real list.
+_HARD_STOPS = re.compile("|".join([
+    r"\ba[l1]{1,2}er[gq](?:y|en)\s+(?:advice|information|info)\b",  # OCR: "Alergy", "Allerqy"
+    r"\bnutrition(?:al)?\b",
+    r"\btypical\s+values?\b",
+    r"\b(?:cooking|preparation|heating|storage|usage)\s+(?:instructions|guidelines)\b",
+    r"\bkeep\s+(?:refrigerated|frozen|chilled)\b",
+    r"\b(?:best\s+before|use\s+by|display\s+until)\b",
+    r"\b(?:net|gross)\s+(?:weight|wt|quantity|contents)\b",
+    r"\b(?:lot|batch|approval|msc)\s+(?:number|no)\b",
+    r"\bcatching\s+(?:area|method)\b",
+    r"\b(?:\w+\s+)?origin\s*:",
+]), re.I)
+
+# A line that starts a new labelled field: "MSC number:", "Chicken Origin:".
+_FIELD = re.compile(r"[ \t]*[A-Z][A-Za-z]*(?:[ \t]+[A-Za-z]+){0,3}[ \t]*:")
 
 # Where the ingredients list ends. Only counted outside brackets.
 _STOPS = re.compile("|".join([
+    _HARD_STOPS.pattern,
     _MAY_CONTAIN,
     _ALLERGY,
-    r"\b(?:made|produced|manufactured|packed|prepared|baked|processed)\s+(?:(?:in|on|at)\s+(?:a|an|the|our)\b|by\b|for\b)",
+    r"\b(?:made|produced|manufactured|packed|prepared|baked|processed)(?:\s+and\s+(?:packed|produced|manufactured|distributed))?"
+    r"\s+(?:(?:in|on|at)\s+(?:a|an|the|our)\b|by\b|for\b)",
     r"\bfree\s+from\b",
     r"\b(?:not\s+)?suitable\s+for\b",
     r"\bnutrition(?:al)?\b",
@@ -112,12 +142,16 @@ def _depths(text: str) -> list[int]:
 
 def _sentence_end(text: str, start: int, depth: list[int]) -> int:
     """End of the sentence starting at ``start``: a full stop outside
-    brackets (not a decimal point), a blank line or the end of the text."""
+    brackets (not a decimal point), a blank line, a line that starts a new
+    labelled field ("MSC number: ..."), a section that always ends the
+    list, or the end of the text."""
     for i in range(start, len(text)):
         ch = text[i]
         if ch == "." and depth[i] == 0 and not (i + 1 < len(text) and text[i + 1].isdigit()):
             return i + 1
-        if ch == "\n" and text[i + 1:i + 2] == "\n":
+        if ch == "\n" and (text[i + 1:i + 2] == "\n" or _FIELD.match(text, i + 1)):
+            return i
+        if _HARD_STOPS.match(text, i) and (i == 0 or not text[i - 1].isalnum()):
             return i
     return len(text)
 
@@ -148,12 +182,14 @@ def read_label(text: str, keywords: Iterable[tuple[str, int]]) -> LabelReading:
     start = heading.end() if heading else 0
     end = len(clean)
     for m in _STOPS.finditer(clean, start):
-        if depth[m.start()] == 0 and m.start() > start:
+        if m.start() > start and (depth[m.start()] == 0 or _HARD_STOPS.match(clean, m.start())):
             end = m.start()
             break
     ingredients = _flat(clean[start:end]).rstrip(".").strip()
 
     may = [clean[a:b] for a, b in _sections(clean, _MAY_CONTAIN, depth, in_brackets=True)]
+    may += [clean[a:b] for a, b in _sections(clean, _FACTORY, depth)
+            if not _NEGATED.search(clean[a:b]) and (a >= end or a < start)]
     may_text = _flat(" ".join(may))
     declared_spans = [(a, b) for a, b in _sections(clean, _ALLERGY, depth) if a >= end or a < start]
     declared_text = " ".join(clean[a:b] for a, b in declared_spans)

@@ -1,7 +1,8 @@
 """Download the files the browser needs to read ingredients from a photo.
 
-Tesseract.js runs the OCR in the user's browser, so photos never leave it.
-Its files (about 15 MB) are too big to keep in git, so the Docker build runs
+Tesseract.js runs the OCR in the user's browser, so photos never leave it,
+and libheif-js opens iPhone HEIC photos where the browser can't. The files
+(about 17 MB) are too big to keep in git, so the Docker build runs
 this script, and so can you for local development:
 
     python scripts/fetch_ocr.py
@@ -37,6 +38,12 @@ PACKAGES = [
     ("https://registry.npmjs.org/@tesseract.js-data/eng/-/eng-1.0.0.tgz",
      "sha512-mbTumm6KQPUHyzTPQaF3ObXYnx0SqqfV2nabqFVQBwD6Kl7PhGSLSzOlfFTWy0P3BjghaSKA2W9GB19Jk+ZcTg==",
      {"package/4.0.0_best_int/eng.traineddata.gz": "lang/eng.traineddata.gz"}),
+    # HEIC (iPhone) photos, for browsers that can't open them. LGPL-3.0, served unchanged.
+    ("https://registry.npmjs.org/libheif-js/-/libheif-js-1.23.7.tgz",
+     "sha512-jX25Uc3WYfIG3w3FJAMOIsW+H1mbnjcTA9S0E+a272o4WKQNgUBXMhWpPFijvwzHU2D0nKVuNx0zJY4qYk0dwg==",
+     {"package/libheif-wasm/libheif-bundle.js": "heif/libheif-bundle.js",
+      "package/LICENSE": "heif/LICENSE-libheif-js",
+      "package/libheif-wasm/LICENSE": "heif/LICENSE-libheif"}),
 ]
 
 
