@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Allergeneo{% endblock %} · Allergeneo</title>
   <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link rel="icon" href="{{ url_for('static', filename='brand/favicon.ico') }}" sizes="32x32">
+  <link rel="icon" href="{{ url_for('static', filename='brand/favicon.svg') }}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='brand/apple-touch-icon.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
   <script src="{{ url_for('static', filename='combo.js') }}" defer></script>
   <script src="{{ url_for('static', filename='search.js') }}" defer></script>
@@ -12,7 +15,7 @@
 <body>
   {% if current_user.is_authenticated %}
   <header class="topbar">
-    <a class="brand" href="{{ url_for('main.dashboard') }}">Allergeneo</a>
+    <a class="brand" href="{{ url_for('main.dashboard') }}"><img src="{{ url_for('static', filename='brand/mark-white.svg') }}" alt="" width="22" height="22">Allergeneo</a>
     <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav"
             onclick="const o = document.body.classList.toggle('nav-open'); this.setAttribute('aria-expanded', o);">
       <span aria-hidden="true">&#9776;</span> Menu</button>
