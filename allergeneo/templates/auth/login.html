@@ -2,7 +2,7 @@
 {% block title %}Log in{% endblock %}
 {% block content %}
 <div class="narrow">
-  <h1>Allergeneo</h1>
+  <h1 class="login-logo"><img src="{{ url_for('static', filename='brand/logo-wordmark.svg') }}" alt="Allergeneo"></h1>
   <form method="post" class="form">
     {{ form.hidden_tag() }}
     <label>{{ form.email.label }} {{ form.email(autofocus=true, autocomplete="username") }}</label>

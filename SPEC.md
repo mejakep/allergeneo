@@ -88,6 +88,7 @@ After setup the app is used occasionally, for three jobs: a product's ingredient
 
 **Navigation and search**
 
+- The Allergeneo logo (a small matrix whose filled cells form an A, in `static/brand/`) is the favicon and appears in the top bar and on the login page. It is separate from the company logo in Settings, which goes on printed documents.
 - Top bar: Outlets, Menu items, Stock items, Suppliers, Print, and an Admin menu (Audit log, Users, Settings, Allergen keywords). Viewers see only the first four.
 - A search box in the top bar, for everyone, suggests matches as you type (from two characters): outlets (name or site), menu items, stock items (name, supplier or product code) and suppliers, grouped by kind. Enter opens a full results page. Archived records aren't searched.
 

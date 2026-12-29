@@ -1,3 +1,5 @@
+import re
+
 from allergeneo.models import AuditEntry
 
 
@@ -29,3 +31,12 @@ def test_open_redirect_blocked(client, admin):
 
 def test_healthz(client):
     assert client.get("/healthz").json == {"status": "ok"}
+
+
+def test_login_page_shows_logo_and_favicon(client):
+    html = client.get("/login").text
+    assert 'alt="Allergeneo"' in html
+    files = re.findall(r'/static/(brand/[\w.-]+)', html)
+    assert {"brand/favicon.ico", "brand/favicon.svg", "brand/apple-touch-icon.png", "brand/logo-wordmark.svg"} <= set(files)
+    for name in files:
+        assert client.get(f"/static/{name}").status_code == 200

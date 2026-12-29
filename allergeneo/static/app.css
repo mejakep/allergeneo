@@ -5,7 +5,8 @@ a { color: var(--brand); }
 .topbar { display: flex; align-items: center; gap: 24px; padding: 10px 24px; background: var(--brand); color: #fff; }
 .topbar a { color: #fff; text-decoration: none; }
 .topbar nav { display: flex; gap: 16px; flex: 1; }
-.brand { font-weight: 700; font-size: 18px; }
+.brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 18px; }
+.login-logo img { display: block; height: 48px; max-width: 100%; }
 .account { display: flex; gap: 12px; align-items: center; }
 .account form { margin: 0; }
 button.link { background: none; border: 0; color: #fff; cursor: pointer; font: inherit; padding: 0; text-decoration: underline; }
